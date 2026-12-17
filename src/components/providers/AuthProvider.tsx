@@ -16,8 +16,9 @@ import {
 
 type AuthContextValue = {
   status: 'loading' | 'signedIn' | 'signedOut'
-  userId: string | null // the Cognito "sub", which your API also sees
+  userId: string | null
   signInWithGoogle: () => Promise<void>
+  signInWithCognito: () => Promise<void>
   signOut: () => Promise<void>
 }
 
@@ -57,6 +58,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       status,
       userId,
+      signInWithCognito: () => signInWithRedirect(),
       signInWithGoogle: () => signInWithRedirect({ provider: 'Google' }),
       signOut: () => amplifySignOut(),
     }),

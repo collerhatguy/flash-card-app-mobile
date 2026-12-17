@@ -1,14 +1,15 @@
-import { signInWithRedirect } from 'aws-amplify/auth'
+import { useAuth } from '@/components/providers/AuthProvider'
 import { useState } from 'react'
 import { Button, Text, View } from 'react-native'
 
 export default function LoginScreen() {
   const [error, setError] = useState<string | null>(null)
+  const { signInWithGoogle, signInWithCognito } = useAuth()
 
   const start = async (provider?: 'Google') => {
     setError(null)
     try {
-      await signInWithRedirect(provider ? { provider } : undefined)
+      await (provider ? signInWithGoogle() : signInWithCognito())
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Sign-in failed')
     }
