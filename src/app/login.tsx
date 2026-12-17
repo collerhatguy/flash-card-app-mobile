@@ -4,7 +4,7 @@ import { Button, Text, View } from 'react-native'
 
 export default function LoginScreen() {
   const [error, setError] = useState<string | null>(null)
-  const { signInWithGoogle, signInWithCognito } = useAuth()
+  const { signInWithGoogle, signInWithCognito, continueAsGuest } = useAuth()
 
   const start = async (provider?: 'Google') => {
     setError(null)
@@ -21,6 +21,7 @@ export default function LoginScreen() {
 
       <Button title="Sign in or create account" onPress={() => start()} />
       <Button title="Continue with Google" onPress={() => start('Google')} />
+      <Button title="Continue as Guest" onPress={continueAsGuest} />
 
       {error ? <Text style={{ color: 'crimson' }}>{error}</Text> : null}
     </View>

@@ -16,7 +16,7 @@ function RootNavigator() {
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={status === 'signedIn'}>
+      <Stack.Protected guard={status === 'signedIn' || status === 'guest'}>
         <Stack.Screen name="(app)" />
       </Stack.Protected>
 

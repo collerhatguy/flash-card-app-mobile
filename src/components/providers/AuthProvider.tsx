@@ -14,23 +14,26 @@ import {
   type ReactNode,
 } from 'react'
 
+type AuthStatus = 'loading' | 'signedIn' | 'signedOut' | 'guest'
+
 type AuthContextValue = {
-  status: 'loading' | 'signedIn' | 'signedOut'
+  status: AuthStatus
   userId: string | null
   signInWithGoogle: () => Promise<void>
   signInWithCognito: () => Promise<void>
   signOut: () => Promise<void>
+  continueAsGuest: () => void
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [status, setStatus] = useState<AuthContextValue['status']>('loading')
+  const [status, setStatus] = useState<AuthStatus>('loading')
   const [userId, setUserId] = useState<string | null>(null)
 
   const refresh = useCallback(async () => {
     try {
-      const user = await getCurrentUser() // throws when nobody is signed in
+      const user = await getCurrentUser()
       setUserId(user.userId)
       setStatus('signedIn')
     } catch {
@@ -61,6 +64,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signInWithCognito: () => signInWithRedirect(),
       signInWithGoogle: () => signInWithRedirect({ provider: 'Google' }),
       signOut: () => amplifySignOut(),
+      continueAsGuest: () => {
+        setUserId(null)
+        setStatus('guest')
+      },
     }),
     [status, userId],
   )
