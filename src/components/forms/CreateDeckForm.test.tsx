@@ -14,16 +14,17 @@ const savedDeck: Deck = {
   updatedAt: '2026-01-01T00:00:00.000Z',
 }
 
-const createButton = () => screen.getByRole('button', { name: 'Create deck' })
+const nameInput = () => screen.getByTestId('deck-name-input')
+const createButton = () => screen.getByTestId('deck-submit-button')
 
 describe('CreateDeckForm', () => {
   it('submits the name and description', async () => {
     const onSubmit = jest.fn().mockResolvedValue(ok(savedDeck))
     await render(<CreateDeckForm onSubmit={onSubmit} />)
 
-    await fireEvent.changeText(screen.getByLabelText('Deck name'), 'Spanish')
+    await fireEvent.changeText(nameInput(), 'Spanish')
     await fireEvent.changeText(
-      screen.getByLabelText('Deck description'),
+      screen.getByTestId('deck-description-input'),
       'Verbs',
     )
     await fireEvent.press(createButton())
@@ -37,7 +38,8 @@ describe('CreateDeckForm', () => {
   it('has no card fields', async () => {
     await render(<CreateDeckForm onSubmit={jest.fn()} />)
 
-    expect(screen.queryByLabelText(/front/i)).not.toBeOnTheScreen()
+    expect(screen.queryByTestId('card-front-input')).not.toBeOnTheScreen()
+    expect(screen.queryByTestId('card-back-input')).not.toBeOnTheScreen()
   })
 
   it('requires a name before submitting', async () => {
@@ -46,7 +48,9 @@ describe('CreateDeckForm', () => {
 
     await fireEvent.press(createButton())
 
-    expect(screen.getByText('Deck name is required')).toBeOnTheScreen()
+    expect(screen.getByTestId('deck-form-error')).toHaveTextContent(
+      'Deck name is required',
+    )
     expect(onSubmit).not.toHaveBeenCalled()
   })
 
@@ -55,11 +59,13 @@ describe('CreateDeckForm', () => {
     const onCreated = jest.fn()
     await render(<CreateDeckForm onSubmit={onSubmit} onCreated={onCreated} />)
 
-    await fireEvent.changeText(screen.getByLabelText('Deck name'), 'Spanish')
+    await fireEvent.changeText(nameInput(), 'Spanish')
     await fireEvent.press(createButton())
 
-    expect(screen.getByText('Storage unavailable')).toBeOnTheScreen()
-    expect(screen.getByLabelText('Deck name')).toHaveDisplayValue('Spanish')
+    expect(screen.getByTestId('deck-form-error')).toHaveTextContent(
+      'Storage unavailable',
+    )
+    expect(nameInput()).toHaveDisplayValue('Spanish')
     expect(onCreated).not.toHaveBeenCalled()
   })
 
@@ -68,10 +74,10 @@ describe('CreateDeckForm', () => {
     const onCreated = jest.fn()
     await render(<CreateDeckForm onSubmit={onSubmit} onCreated={onCreated} />)
 
-    await fireEvent.changeText(screen.getByLabelText('Deck name'), 'Spanish')
+    await fireEvent.changeText(nameInput(), 'Spanish')
     await fireEvent.press(createButton())
 
     expect(onCreated).toHaveBeenCalledWith(savedDeck)
-    expect(screen.getByLabelText('Deck name')).toHaveDisplayValue('')
+    expect(nameInput()).toHaveDisplayValue('')
   })
 })

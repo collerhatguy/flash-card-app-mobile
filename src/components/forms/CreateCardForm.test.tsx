@@ -4,15 +4,17 @@ import { fail, ok } from '@/utils/result'
 
 import { CreateCardForm } from './CreateCardForm'
 
-const addButton = () => screen.getByRole('button', { name: 'Add card' })
+const frontInput = () => screen.getByTestId('card-front-input')
+const backInput = () => screen.getByTestId('card-back-input')
+const addButton = () => screen.getByTestId('card-submit-button')
 
 describe('CreateCardForm', () => {
   it('submits the trimmed front and back', async () => {
     const onSubmit = jest.fn().mockResolvedValue(ok())
     await render(<CreateCardForm onSubmit={onSubmit} />)
 
-    await fireEvent.changeText(screen.getByLabelText('Card front'), ' hablar ')
-    await fireEvent.changeText(screen.getByLabelText('Card back'), 'to speak')
+    await fireEvent.changeText(frontInput(), ' hablar ')
+    await fireEvent.changeText(backInput(), 'to speak')
     await fireEvent.press(addButton())
 
     expect(onSubmit).toHaveBeenCalledWith({ front: 'hablar', back: 'to speak' })
@@ -22,12 +24,12 @@ describe('CreateCardForm', () => {
     const onSubmit = jest.fn()
     await render(<CreateCardForm onSubmit={onSubmit} />)
 
-    await fireEvent.changeText(screen.getByLabelText('Card front'), 'hablar')
+    await fireEvent.changeText(frontInput(), 'hablar')
     await fireEvent.press(addButton())
 
-    expect(
-      screen.getByText('A card needs both a front and a back'),
-    ).toBeOnTheScreen()
+    expect(screen.getByTestId('card-form-error')).toHaveTextContent(
+      'A card needs both a front and a back',
+    )
     expect(onSubmit).not.toHaveBeenCalled()
   })
 
@@ -35,12 +37,14 @@ describe('CreateCardForm', () => {
     const onSubmit = jest.fn().mockResolvedValue(fail('Deck not found: x'))
     await render(<CreateCardForm onSubmit={onSubmit} />)
 
-    await fireEvent.changeText(screen.getByLabelText('Card front'), 'hablar')
-    await fireEvent.changeText(screen.getByLabelText('Card back'), 'to speak')
+    await fireEvent.changeText(frontInput(), 'hablar')
+    await fireEvent.changeText(backInput(), 'to speak')
     await fireEvent.press(addButton())
 
-    expect(screen.getByText('Deck not found: x')).toBeOnTheScreen()
-    expect(screen.getByLabelText('Card front')).toHaveDisplayValue('hablar')
+    expect(screen.getByTestId('card-form-error')).toHaveTextContent(
+      'Deck not found: x',
+    )
+    expect(frontInput()).toHaveDisplayValue('hablar')
   })
 
   it('clears the fields and calls onCreated after a successful submit', async () => {
@@ -48,12 +52,12 @@ describe('CreateCardForm', () => {
     const onCreated = jest.fn()
     await render(<CreateCardForm onSubmit={onSubmit} onCreated={onCreated} />)
 
-    await fireEvent.changeText(screen.getByLabelText('Card front'), 'hablar')
-    await fireEvent.changeText(screen.getByLabelText('Card back'), 'to speak')
+    await fireEvent.changeText(frontInput(), 'hablar')
+    await fireEvent.changeText(backInput(), 'to speak')
     await fireEvent.press(addButton())
 
     expect(onCreated).toHaveBeenCalledTimes(1)
-    expect(screen.getByLabelText('Card front')).toHaveDisplayValue('')
-    expect(screen.getByLabelText('Card back')).toHaveDisplayValue('')
+    expect(frontInput()).toHaveDisplayValue('')
+    expect(backInput()).toHaveDisplayValue('')
   })
 })

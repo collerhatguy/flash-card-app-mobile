@@ -26,23 +26,19 @@ describe('LoginScreen', () => {
   it('renders the app title', async () => {
     await render(<LoginScreen />)
 
-    expect(screen.getByText('Flash Cards')).toBeOnTheScreen()
+    expect(screen.getByTestId('login-title')).toHaveTextContent('Flash Cards')
   })
 
   it('shows the guest option', async () => {
     await render(<LoginScreen />)
 
-    expect(
-      screen.getByRole('button', { name: 'Continue as Guest' }),
-    ).toBeOnTheScreen()
+    expect(screen.getByTestId('continue-as-guest-button')).toBeOnTheScreen()
   })
 
   it('continues as guest when the guest button is pressed', async () => {
     await render(<LoginScreen />)
 
-    await fireEvent.press(
-      screen.getByRole('button', { name: 'Continue as Guest' }),
-    )
+    await fireEvent.press(screen.getByTestId('continue-as-guest-button'))
 
     expect(continueAsGuest).toHaveBeenCalledTimes(1)
   })
@@ -50,6 +46,6 @@ describe('LoginScreen', () => {
   it('does not show an error initially', async () => {
     await render(<LoginScreen />)
 
-    expect(screen.queryByText(/failed/i)).not.toBeOnTheScreen()
+    expect(screen.queryByTestId('login-error')).not.toBeOnTheScreen()
   })
 })

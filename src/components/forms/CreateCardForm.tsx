@@ -49,6 +49,7 @@ export function CreateCardForm({ onSubmit, onCreated }: Props) {
         onChangeText={setFront}
         placeholder="Question or term"
         accessibilityLabel="Card front"
+        testID="card-front-input"
         multiline
         editable={!submitting}
       />
@@ -60,13 +61,19 @@ export function CreateCardForm({ onSubmit, onCreated }: Props) {
         onChangeText={setBack}
         placeholder="Answer or definition"
         accessibilityLabel="Card back"
+        testID="card-back-input"
         multiline
         editable={!submitting}
       />
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? (
+        <Text style={styles.error} testID="card-form-error">
+          {error}
+        </Text>
+      ) : null}
 
       <Button
+        testID="card-submit-button"
         title={submitting ? 'Adding…' : 'Add card'}
         onPress={submit}
         disabled={submitting}

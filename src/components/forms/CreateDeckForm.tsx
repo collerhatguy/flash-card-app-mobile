@@ -49,6 +49,7 @@ export function CreateDeckForm({ onSubmit, onCreated }: Props) {
         onChangeText={setName}
         placeholder="e.g. Spanish verbs"
         accessibilityLabel="Deck name"
+        testID="deck-name-input"
         editable={!submitting}
       />
 
@@ -59,13 +60,19 @@ export function CreateDeckForm({ onSubmit, onCreated }: Props) {
         onChangeText={setDescription}
         placeholder="Optional"
         accessibilityLabel="Deck description"
+        testID="deck-description-input"
         multiline
         editable={!submitting}
       />
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? (
+        <Text style={styles.error} testID="deck-form-error">
+          {error}
+        </Text>
+      ) : null}
 
       <Button
+        testID="deck-submit-button"
         title={submitting ? 'Creating…' : 'Create deck'}
         onPress={submit}
         disabled={submitting}

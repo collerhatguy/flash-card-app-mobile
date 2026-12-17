@@ -39,12 +39,16 @@ export default function Index() {
   return (
     <View style={styles.container}>
       <Link href="/new-deck" asChild>
-        <Pressable style={styles.button}>
+        <Pressable style={styles.button} testID="new-deck-button">
           <Text style={styles.buttonText}>New deck</Text>
         </Pressable>
       </Link>
 
-      {error && <Text style={styles.error}>{error}</Text>}
+      {error && (
+        <Text style={styles.error} testID="decks-error">
+          {error}
+        </Text>
+      )}
 
       {!decks && !error ? (
         <ActivityIndicator style={styles.loading} />
@@ -55,7 +59,7 @@ export default function Index() {
           contentContainerStyle={styles.list}
           ListEmptyComponent={
             error ? undefined : (
-              <Text style={styles.empty}>
+              <Text style={styles.empty} testID="decks-empty">
                 No decks yet. Create one to get started.
               </Text>
             )

@@ -17,11 +17,15 @@ export function DeckListItem({ deck, onAddCard }: Props) {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.name}>{deck.name}</Text>
+      <Text style={styles.name} testID="deck-name">
+        {deck.name}
+      </Text>
       {deck.description ? (
-        <Text style={styles.description}>{deck.description}</Text>
+        <Text style={styles.description} testID="deck-description">
+          {deck.description}
+        </Text>
       ) : null}
-      <Text style={styles.count}>
+      <Text style={styles.count} testID="deck-card-count">
         {count === 1 ? '1 card' : `${count} cards`}
       </Text>
 
@@ -31,6 +35,7 @@ export function DeckListItem({ deck, onAddCard }: Props) {
           onPress={onAddCard}
           accessibilityRole="button"
           accessibilityLabel={`Add card to ${deck.name}`}
+          testID="deck-add-card-button"
         >
           <Text style={styles.actionText}>Add card</Text>
         </Pressable>
@@ -41,6 +46,7 @@ export function DeckListItem({ deck, onAddCard }: Props) {
           accessibilityRole="button"
           accessibilityLabel={`Cards in ${deck.name}`}
           accessibilityState={{ expanded }}
+          testID="deck-toggle-cards-button"
         >
           <Text style={styles.actionText}>
             {expanded ? 'Hide cards ▲' : 'Show cards ▼'}
@@ -50,7 +56,9 @@ export function DeckListItem({ deck, onAddCard }: Props) {
 
       {expanded ? (
         count === 0 ? (
-          <Text style={styles.noCards}>No cards yet.</Text>
+          <Text style={styles.noCards} testID="deck-no-cards">
+            No cards yet.
+          </Text>
         ) : (
           // Nested inside the home screen's list, so Android needs nestedScrollEnabled.
           <ScrollView style={styles.cards} nestedScrollEnabled>

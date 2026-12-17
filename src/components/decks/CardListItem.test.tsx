@@ -8,7 +8,7 @@ describe('CardListItem', () => {
       <CardListItem card={{ id: 'c1', front: 'hablar', back: 'to speak' }} />,
     )
 
-    expect(screen.getByText('hablar')).toBeOnTheScreen()
-    expect(screen.getByText('to speak')).toBeOnTheScreen()
+    expect(screen.getByTestId('card-front')).toHaveTextContent('hablar')
+    expect(screen.getByTestId('card-back')).toHaveTextContent('to speak')
   })
 })

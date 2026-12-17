@@ -17,14 +17,14 @@ function makeDeck(overrides: Partial<Deck> = {}): Deck {
 }
 
 const card = (n: number) => ({ id: `c${n}`, front: `front ${n}`, back: `back ${n}` })
-const toggle = () => screen.getByRole('button', { name: 'Cards in Spanish' })
+const toggle = () => screen.getByTestId('deck-toggle-cards-button')
 
 describe('DeckListItem', () => {
   it('shows the name and description', async () => {
     await render(<DeckListItem deck={makeDeck()} onAddCard={jest.fn()} />)
 
-    expect(screen.getByText('Spanish')).toBeOnTheScreen()
-    expect(screen.getByText('Verbs')).toBeOnTheScreen()
+    expect(screen.getByTestId('deck-name')).toHaveTextContent('Spanish')
+    expect(screen.getByTestId('deck-description')).toHaveTextContent('Verbs')
   })
 
   it('leaves out an empty description', async () => {
@@ -32,7 +32,7 @@ describe('DeckListItem', () => {
       <DeckListItem deck={makeDeck({ description: '' })} onAddCard={jest.fn()} />,
     )
 
-    expect(screen.queryByText('Verbs')).not.toBeOnTheScreen()
+    expect(screen.queryByTestId('deck-description')).not.toBeOnTheScreen()
   })
 
   it.each([
@@ -45,16 +45,14 @@ describe('DeckListItem', () => {
       <DeckListItem deck={makeDeck({ cards })} onAddCard={jest.fn()} />,
     )
 
-    expect(screen.getByText(label)).toBeOnTheScreen()
+    expect(screen.getByTestId('deck-card-count')).toHaveTextContent(label)
   })
 
   it('calls onAddCard when "Add card" is pressed', async () => {
     const onAddCard = jest.fn()
     await render(<DeckListItem deck={makeDeck()} onAddCard={onAddCard} />)
 
-    await fireEvent.press(
-      screen.getByRole('button', { name: 'Add card to Spanish' }),
-    )
+    await fireEvent.press(screen.getByTestId('deck-add-card-button'))
 
     expect(onAddCard).toHaveBeenCalledTimes(1)
   })
@@ -66,16 +64,16 @@ describe('DeckListItem', () => {
         onAddCard={jest.fn()}
       />,
     )
-    expect(screen.queryByText('front 1')).not.toBeOnTheScreen()
+    expect(screen.queryByTestId('card-front')).not.toBeOnTheScreen()
     expect(toggle()).toBeCollapsed()
 
     await fireEvent.press(toggle())
-    expect(screen.getByText('front 1')).toBeOnTheScreen()
-    expect(screen.getByText('back 2')).toBeOnTheScreen()
+    expect(screen.getAllByTestId('card-front')[0]).toHaveTextContent('front 1')
+    expect(screen.getAllByTestId('card-back')[1]).toHaveTextContent('back 2')
     expect(toggle()).toBeExpanded()
 
     await fireEvent.press(toggle())
-    expect(screen.queryByText('front 1')).not.toBeOnTheScreen()
+    expect(screen.queryByTestId('card-front')).not.toBeOnTheScreen()
   })
 
   it('says there are no cards when an empty deck is opened', async () => {
@@ -83,6 +81,8 @@ describe('DeckListItem', () => {
 
     await fireEvent.press(toggle())
 
-    expect(screen.getByText('No cards yet.')).toBeOnTheScreen()
+    expect(screen.getByTestId('deck-no-cards')).toHaveTextContent(
+      'No cards yet.',
+    )
   })
 })

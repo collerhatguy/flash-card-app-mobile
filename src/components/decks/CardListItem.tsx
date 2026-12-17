@@ -9,8 +9,12 @@ type Props = {
 export function CardListItem({ card }: Props) {
   return (
     <View style={styles.container}>
-      <Text style={styles.front}>{card.front}</Text>
-      <Text style={styles.back}>{card.back}</Text>
+      <Text style={styles.front} testID="card-front">
+        {card.front}
+      </Text>
+      <Text style={styles.back} testID="card-back">
+        {card.back}
+      </Text>
     </View>
   )
 }

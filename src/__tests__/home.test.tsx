@@ -50,9 +50,9 @@ describe('HomeScreen', () => {
   it('says there are no decks yet when there are none', async () => {
     await renderRouter(routes)
 
-    expect(
-      await screen.findByText('No decks yet. Create one to get started.'),
-    ).toBeOnTheScreen()
+    expect(await screen.findByTestId('decks-empty')).toHaveTextContent(
+      'No decks yet. Create one to get started.',
+    )
   })
 
   it('lists saved decks with their description and card count', async () => {
@@ -63,9 +63,9 @@ describe('HomeScreen', () => {
     })
     await renderRouter(routes)
 
-    expect(await screen.findByText('Spanish')).toBeOnTheScreen()
-    expect(screen.getByText('Verbs')).toBeOnTheScreen()
-    expect(screen.getByText('1 card')).toBeOnTheScreen()
+    expect(await screen.findByTestId('deck-name')).toHaveTextContent('Spanish')
+    expect(screen.getByTestId('deck-description')).toHaveTextContent('Verbs')
+    expect(screen.getByTestId('deck-card-count')).toHaveTextContent('1 card')
   })
 
   it('shows the message when decks cannot be loaded', async () => {
@@ -74,44 +74,44 @@ describe('HomeScreen', () => {
       .mockResolvedValue(fail('Storage unavailable'))
     await renderRouter(routes)
 
-    expect(await screen.findByText('Storage unavailable')).toBeOnTheScreen()
+    expect(await screen.findByTestId('decks-error')).toHaveTextContent(
+      'Storage unavailable',
+    )
   })
 
   it('shows a newly created deck after returning from the form', async () => {
     await renderRouter(routes)
-    await screen.findByText('No decks yet. Create one to get started.')
+    await screen.findByTestId('decks-empty')
 
-    await fireEvent.press(screen.getByRole('link', { name: 'New deck' }))
+    await fireEvent.press(screen.getByTestId('new-deck-button'))
     expect(screen).toHavePathname('/new-deck')
 
-    await fireEvent.changeText(screen.getByLabelText('Deck name'), 'Spanish')
-    await fireEvent.press(screen.getByRole('button', { name: 'Create deck' }))
+    await fireEvent.changeText(screen.getByTestId('deck-name-input'), 'Spanish')
+    await fireEvent.press(screen.getByTestId('deck-submit-button'))
 
     await waitFor(() => expect(screen).toHavePathname('/'))
-    expect(await screen.findByText('Spanish')).toBeOnTheScreen()
-    expect(screen.getByText('0 cards')).toBeOnTheScreen()
+    expect(await screen.findByTestId('deck-name')).toHaveTextContent('Spanish')
+    expect(screen.getByTestId('deck-card-count')).toHaveTextContent('0 cards')
   })
 
   it("adds a card to a deck and shows it in the deck's card list", async () => {
     await guestDeckService.createDeck({ name: 'Spanish' })
     await renderRouter(routes)
 
-    await fireEvent.press(
-      await screen.findByRole('button', { name: 'Add card to Spanish' }),
-    )
+    await fireEvent.press(await screen.findByTestId('deck-add-card-button'))
     expect(screen).toHavePathname('/new-card')
 
-    await fireEvent.changeText(screen.getByLabelText('Card front'), 'hablar')
-    await fireEvent.changeText(screen.getByLabelText('Card back'), 'to speak')
-    await fireEvent.press(screen.getByRole('button', { name: 'Add card' }))
+    await fireEvent.changeText(screen.getByTestId('card-front-input'), 'hablar')
+    await fireEvent.changeText(screen.getByTestId('card-back-input'), 'to speak')
+    await fireEvent.press(screen.getByTestId('card-submit-button'))
 
     await waitFor(() => expect(screen).toHavePathname('/'))
-    expect(await screen.findByText('1 card')).toBeOnTheScreen()
-
-    await fireEvent.press(
-      screen.getByRole('button', { name: 'Cards in Spanish' }),
+    await waitFor(() =>
+      expect(screen.getByTestId('deck-card-count')).toHaveTextContent('1 card'),
     )
-    expect(screen.getByText('hablar')).toBeOnTheScreen()
-    expect(screen.getByText('to speak')).toBeOnTheScreen()
+
+    await fireEvent.press(screen.getByTestId('deck-toggle-cards-button'))
+    expect(screen.getByTestId('card-front')).toHaveTextContent('hablar')
+    expect(screen.getByTestId('card-back')).toHaveTextContent('to speak')
   })
 })
