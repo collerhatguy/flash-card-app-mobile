@@ -19,8 +19,8 @@ export default function LoginScreen() {
     <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 12 }}>
       <Text style={{ fontSize: 28, fontWeight: '600' }}>Flash Cards</Text>
 
-      <Button title="Sign in or create account" onPress={() => start()} />
-      <Button title="Continue with Google" onPress={() => start('Google')} />
+      {/* <Button title="Sign in or create account" onPress={() => start()} />
+      <Button title="Continue with Google" onPress={() => start('Google')} /> */}
       <Button title="Continue as Guest" onPress={continueAsGuest} />
 
       {error ? <Text style={{ color: 'crimson' }}>{error}</Text> : null}
