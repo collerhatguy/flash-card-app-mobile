@@ -1,5 +1,9 @@
-import type { Deck } from './deck'
-import type { CreateDeckInput, UpdateDeckInput } from './inputs/deck'
+import type { Card, Deck } from './deck'
+import type {
+  CreateCardInput,
+  CreateDeckInput,
+  UpdateDeckInput,
+} from './inputs/deck'
 import type { Result } from './result'
 
 /**
@@ -16,6 +20,8 @@ export interface DeckService {
   createDeck(input: CreateDeckInput): Promise<Result<Deck>>
   /** Fails if the deck does not exist or the new name is blank. */
   updateDeck(id: string, input: UpdateDeckInput): Promise<Result<Deck>>
+  /** Adds one card to the end of a deck. Fails if the deck does not exist. */
+  addCard(input: CreateCardInput): Promise<Result<Card>>
   /** Succeeds even if the deck did not exist. */
   deleteDeck(id: string): Promise<Result>
 }

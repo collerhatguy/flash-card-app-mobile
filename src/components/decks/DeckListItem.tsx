@@ -1,12 +1,18 @@
-import { StyleSheet, Text, View } from 'react-native'
+import { useState } from 'react'
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 
 import type { Deck } from '@/types/deck'
 
+import { CardListItem } from './CardListItem'
+
 type Props = {
   deck: Deck
+  /** Opens the form for adding a card to this deck. */
+  onAddCard: () => void
 }
 
-export function DeckListItem({ deck }: Props) {
+export function DeckListItem({ deck, onAddCard }: Props) {
+  const [expanded, setExpanded] = useState(false)
   const count = deck.cards.length
 
   return (
@@ -18,6 +24,42 @@ export function DeckListItem({ deck }: Props) {
       <Text style={styles.count}>
         {count === 1 ? '1 card' : `${count} cards`}
       </Text>
+
+      <View style={styles.actions}>
+        <Pressable
+          style={styles.action}
+          onPress={onAddCard}
+          accessibilityRole="button"
+          accessibilityLabel={`Add card to ${deck.name}`}
+        >
+          <Text style={styles.actionText}>Add card</Text>
+        </Pressable>
+
+        <Pressable
+          style={styles.action}
+          onPress={() => setExpanded(current => !current)}
+          accessibilityRole="button"
+          accessibilityLabel={`Cards in ${deck.name}`}
+          accessibilityState={{ expanded }}
+        >
+          <Text style={styles.actionText}>
+            {expanded ? 'Hide cards ▲' : 'Show cards ▼'}
+          </Text>
+        </Pressable>
+      </View>
+
+      {expanded ? (
+        count === 0 ? (
+          <Text style={styles.noCards}>No cards yet.</Text>
+        ) : (
+          // Nested inside the home screen's list, so Android needs nestedScrollEnabled.
+          <ScrollView style={styles.cards} nestedScrollEnabled>
+            {deck.cards.map(card => (
+              <CardListItem key={card.id} card={card} />
+            ))}
+          </ScrollView>
+        )
+      ) : null}
     </View>
   )
 }
@@ -33,4 +75,9 @@ const styles = StyleSheet.create({
   name: { fontSize: 18, fontWeight: '600' },
   description: { color: '#444' },
   count: { color: '#666', fontSize: 13 },
+  actions: { flexDirection: 'row', gap: 16, marginTop: 8 },
+  action: { paddingVertical: 6 },
+  actionText: { color: '#007aff', fontSize: 15, fontWeight: '600' },
+  cards: { maxHeight: 240, marginTop: 4 },
+  noCards: { color: '#666', marginTop: 4 },
 })

@@ -1,4 +1,4 @@
-import { Link, useFocusEffect } from 'expo-router'
+import { Link, router, useFocusEffect } from 'expo-router'
 import { useCallback, useState } from 'react'
 import {
   ActivityIndicator,
@@ -15,27 +15,26 @@ import type { Deck } from '@/types/deck'
 
 export default function Index() {
   const deckService = useDeckService()
-  const [decks, setDecks] = useState<Deck[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [decks, setDecks] = useState<Deck[]>()
+  const [error, setError] = useState<string>('')
 
-  // Reload whenever the screen comes back into view, e.g. after creating a deck.
-  useFocusEffect(
-    useCallback(() => {
-      let active = true
-      deckService.listDecks().then(result => {
-        if (!active) return
-        if (result.success) {
-          setDecks(result.payload)
-          setError(null)
-        } else {
-          setError(result.message)
-        }
-      })
-      return () => {
-        active = false
+  const refreshDecks = useCallback(() => {
+    let active = true
+    deckService.listDecks().then(result => {
+      if (!active) return
+      if (result.success) {
+        setDecks(result.payload)
+        setError('')
+      } else {
+        setError(result.message)
       }
-    }, [deckService]),
-  )
+    })
+    return () => {
+      active = false
+    }
+  }, [deckService])
+
+  useFocusEffect(refreshDecks)
 
   return (
     <View style={styles.container}>
@@ -45,9 +44,9 @@ export default function Index() {
         </Pressable>
       </Link>
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error && <Text style={styles.error}>{error}</Text>}
 
-      {decks === null && !error ? (
+      {!decks && !error ? (
         <ActivityIndicator style={styles.loading} />
       ) : (
         <FlatList
@@ -61,7 +60,17 @@ export default function Index() {
               </Text>
             )
           }
-          renderItem={({ item }) => <DeckListItem deck={item} />}
+          renderItem={({ item }) => (
+            <DeckListItem
+              deck={item}
+              onAddCard={() =>
+                router.push({
+                  pathname: '/new-card',
+                  params: { deckId: item.id },
+                })
+              }
+            />
+          )}
         />
       )}
     </View>

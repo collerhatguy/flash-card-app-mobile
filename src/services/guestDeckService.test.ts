@@ -121,6 +121,55 @@ describe('GuestDeckService', () => {
     expect(payloadOf(await service.getDeck(deck.id)).name).toBe('Math')
   })
 
+  it('adds a card to the end of a deck', async () => {
+    const service = makeService()
+    jest.useFakeTimers({ now: new Date('2026-01-01T00:00:00Z') })
+    const deck = payloadOf(
+      await service.createDeck({
+        name: 'Spanish',
+        cards: [{ front: 'hablar', back: 'to speak' }],
+      }),
+    )
+    jest.setSystemTime(new Date('2026-01-02T00:00:00Z'))
+
+    const card = payloadOf(
+      await service.addCard({
+        deckId: deck.id,
+        front: ' comer ',
+        back: 'to eat',
+      }),
+    )
+    jest.useRealTimers()
+
+    expect(card).toEqual({
+      id: expect.any(String),
+      front: 'comer',
+      back: 'to eat',
+    })
+    const saved = payloadOf(await service.getDeck(deck.id))
+    expect(saved.cards).toEqual([deck.cards[0], card])
+    expect(saved.updatedAt).toBe('2026-01-02T00:00:00.000Z')
+  })
+
+  it('fails to add a card with a blank side', async () => {
+    const service = makeService()
+    const deck = payloadOf(await service.createDeck({ name: 'Spanish' }))
+
+    expect(
+      await service.addCard({ deckId: deck.id, front: 'comer', back: ' ' }),
+    ).toEqual({
+      success: false,
+      message: 'A card needs both a front and a back',
+    })
+    expect(payloadOf(await service.getDeck(deck.id)).cards).toEqual([])
+  })
+
+  it('fails to add a card to a missing deck', async () => {
+    expect(
+      await makeService().addCard({ deckId: 'nope', front: 'a', back: 'b' }),
+    ).toEqual({ success: false, message: 'Deck not found: nope' })
+  })
+
   it('deletes a deck, and deleting a missing deck still succeeds', async () => {
     const service = makeService()
     const deck = payloadOf(await service.createDeck({ name: 'Temp' }))
@@ -154,6 +203,9 @@ describe('GuestDeckService', () => {
       expect(await service.getDeck('a')).toEqual(failure)
       expect(await service.createDeck({ name: 'A' })).toEqual(failure)
       expect(await service.updateDeck('a', { name: 'A' })).toEqual(failure)
+      expect(
+        await service.addCard({ deckId: 'a', front: 'f', back: 'b' }),
+      ).toEqual(failure)
       expect(await service.deleteDeck('a')).toEqual(failure)
     })
   })

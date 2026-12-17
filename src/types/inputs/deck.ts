@@ -1,5 +1,7 @@
+export type CreateCardInput = CardInput & {
+  deckId: string
+}
 export type CardInput = {
-  /** Omit for a new card; keep it to preserve an existing card. */
   id?: string
   front: string
   back: string

@@ -7,6 +7,7 @@ import {
 
 import AppLayout from '@/app/(app)/_layout'
 import HomeScreen from '@/app/(app)/index'
+import NewCardScreen from '@/app/(app)/new-card'
 import NewDeckScreen from '@/app/(app)/new-deck'
 import { useAuth } from '@/components/providers/AuthProvider'
 import { guestDeckService } from '@/services/guestDeckService'
@@ -23,6 +24,7 @@ const routes = {
   _layout: AppLayout,
   index: HomeScreen,
   'new-deck': NewDeckScreen,
+  'new-card': NewCardScreen,
 }
 
 beforeEach(async () => {
@@ -38,7 +40,9 @@ beforeEach(async () => {
   // The service is a shared singleton over in-memory storage: start empty.
   const result = await guestDeckService.listDecks()
   if (result.success) {
-    await Promise.all(result.payload.map(d => guestDeckService.deleteDeck(d.id)))
+    await Promise.all(
+      result.payload.map(d => guestDeckService.deleteDeck(d.id)),
+    )
   }
 })
 
@@ -86,5 +90,28 @@ describe('HomeScreen', () => {
     await waitFor(() => expect(screen).toHavePathname('/'))
     expect(await screen.findByText('Spanish')).toBeOnTheScreen()
     expect(screen.getByText('0 cards')).toBeOnTheScreen()
+  })
+
+  it("adds a card to a deck and shows it in the deck's card list", async () => {
+    await guestDeckService.createDeck({ name: 'Spanish' })
+    await renderRouter(routes)
+
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Add card to Spanish' }),
+    )
+    expect(screen).toHavePathname('/new-card')
+
+    await fireEvent.changeText(screen.getByLabelText('Card front'), 'hablar')
+    await fireEvent.changeText(screen.getByLabelText('Card back'), 'to speak')
+    await fireEvent.press(screen.getByRole('button', { name: 'Add card' }))
+
+    await waitFor(() => expect(screen).toHavePathname('/'))
+    expect(await screen.findByText('1 card')).toBeOnTheScreen()
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Cards in Spanish' }),
+    )
+    expect(screen.getByText('hablar')).toBeOnTheScreen()
+    expect(screen.getByText('to speak')).toBeOnTheScreen()
   })
 })

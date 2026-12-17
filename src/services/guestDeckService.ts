@@ -7,6 +7,7 @@ import type { Card, Deck } from '@/types/deck'
 import type { DeckService } from '@/types/deckService'
 import type {
   CardInput,
+  CreateCardInput,
   CreateDeckInput,
   UpdateDeckInput,
 } from '@/types/inputs/deck'
@@ -109,6 +110,27 @@ export class GuestDeckService implements DeckService {
       return ok(updated)
     } catch (error) {
       return failFromError(error, 'Could not save the deck')
+    }
+  }
+
+  async addCard(input: CreateCardInput): Promise<Result<Card>> {
+    const front = input.front.trim()
+    const back = input.back.trim()
+    if (!front || !back) return fail('A card needs both a front and a back')
+
+    try {
+      const deck = await this.read(input.deckId)
+      if (!deck) return fail(notFound(input.deckId))
+
+      const card: Card = { id: generateId(), front, back }
+      await this.save({
+        ...deck,
+        cards: [...deck.cards, card],
+        updatedAt: new Date().toISOString(),
+      })
+      return ok(card)
+    } catch (error) {
+      return failFromError(error, 'Could not save the card')
     }
   }
 
