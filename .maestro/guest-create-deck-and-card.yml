@@ -1,0 +1,57 @@
+# A guest creates a deck, adds a card to it, and sees the card in the deck.
+appId: jacob.shomali.flashcards
+name: Guest creates a deck and adds a card
+---
+- launchApp:
+    clearState: true
+- runFlow: subflows/continue-as-guest.yml
+- assertVisible:
+    id: decks-empty
+
+# Create the deck
+- tapOn:
+    id: new-deck-button
+- tapOn:
+    id: deck-name-input
+- inputText: Spanish Verbs
+- tapOn:
+    id: deck-description-input
+- inputText: Common verbs
+- hideKeyboard
+- tapOn:
+    id: deck-submit-button
+- assertVisible:
+    id: deck-name
+    text: Spanish Verbs
+- assertVisible:
+    id: deck-description
+    text: Common verbs
+- assertVisible:
+    id: deck-card-count
+    text: 0 cards
+
+# Add a card to it
+- tapOn:
+    id: deck-add-card-button
+- tapOn:
+    id: card-front-input
+- inputText: hablar
+- tapOn:
+    id: card-back-input
+- inputText: to speak
+- hideKeyboard
+- tapOn:
+    id: card-submit-button
+- assertVisible:
+    id: deck-card-count
+    text: 1 card
+
+# Open the deck's card list
+- tapOn:
+    id: deck-toggle-cards-button
+- assertVisible:
+    id: card-front
+    text: hablar
+- assertVisible:
+    id: card-back
+    text: to speak

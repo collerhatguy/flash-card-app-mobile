@@ -1,0 +1,156 @@
+import {
+  createAsyncStorage,
+  type AsyncStorage,
+} from '@react-native-async-storage/async-storage'
+
+import type { Card, Deck } from '@/types/deck'
+import type { DeckService } from '@/types/deckService'
+import type {
+  CardInput,
+  CreateCardInput,
+  CreateDeckInput,
+  UpdateDeckInput,
+} from '@/types/inputs/deck'
+import type { Result } from '@/types/result'
+import { generateId } from '@/utils/generateId'
+import { fail, failFromError, ok } from '@/utils/result'
+
+const GUEST_DECKS_DATABASE = 'guest-decks'
+
+const KEY_PREFIX = 'deck:'
+const deckKey = (id: string) => `${KEY_PREFIX}${id}`
+
+const NAME_REQUIRED = 'Deck name is required'
+const notFound = (id: string) => `Deck not found: ${id}`
+
+function toCards(inputs: CardInput[]): Card[] {
+  return inputs.map(({ id, front, back }) => ({
+    id: id ?? generateId(),
+    front,
+    back,
+  }))
+}
+
+/**
+ * Stores a guest's decks on the device with AsyncStorage, one key per deck,
+ * so one deck can be written without rewriting all the others.
+ */
+export class GuestDeckService implements DeckService {
+  constructor(
+    private readonly storage: AsyncStorage = createAsyncStorage(
+      GUEST_DECKS_DATABASE,
+    ),
+  ) {}
+
+  async listDecks(): Promise<Result<Deck[]>> {
+    try {
+      const keys = (await this.storage.getAllKeys()).filter(key =>
+        key.startsWith(KEY_PREFIX),
+      )
+      if (keys.length === 0) return ok([])
+
+      const values = await this.storage.getMany(keys)
+      const decks = Object.values(values)
+        .filter((value): value is string => value !== null)
+        .map(value => JSON.parse(value) as Deck)
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+      return ok(decks)
+    } catch (error) {
+      return failFromError(error, 'Could not load decks')
+    }
+  }
+
+  async getDeck(id: string): Promise<Result<Deck>> {
+    try {
+      const deck = await this.read(id)
+      return deck ? ok(deck) : fail(notFound(id))
+    } catch (error) {
+      return failFromError(error, 'Could not load the deck')
+    }
+  }
+
+  async createDeck(input: CreateDeckInput): Promise<Result<Deck>> {
+    const name = input.name.trim()
+    if (!name) return fail(NAME_REQUIRED)
+
+    const now = new Date().toISOString()
+    const deck: Deck = {
+      id: generateId(),
+      name,
+      description: input.description?.trim() ?? '',
+      cards: toCards(input.cards ?? []),
+      createdAt: now,
+      updatedAt: now,
+    }
+    try {
+      await this.save(deck)
+      return ok(deck)
+    } catch (error) {
+      return failFromError(error, 'Could not save the deck')
+    }
+  }
+
+  async updateDeck(id: string, input: UpdateDeckInput): Promise<Result<Deck>> {
+    const name = input.name?.trim()
+    if (name === '') return fail(NAME_REQUIRED)
+
+    try {
+      const existing = await this.read(id)
+      if (!existing) return fail(notFound(id))
+
+      const updated: Deck = {
+        ...existing,
+        name: name ?? existing.name,
+        description: input.description?.trim() ?? existing.description,
+        cards:
+          input.cards === undefined ? existing.cards : toCards(input.cards),
+        updatedAt: new Date().toISOString(),
+      }
+      await this.save(updated)
+      return ok(updated)
+    } catch (error) {
+      return failFromError(error, 'Could not save the deck')
+    }
+  }
+
+  async addCard(input: CreateCardInput): Promise<Result<Card>> {
+    const front = input.front.trim()
+    const back = input.back.trim()
+    if (!front || !back) return fail('A card needs both a front and a back')
+
+    try {
+      const deck = await this.read(input.deckId)
+      if (!deck) return fail(notFound(input.deckId))
+
+      const card: Card = { id: generateId(), front, back }
+      await this.save({
+        ...deck,
+        cards: [...deck.cards, card],
+        updatedAt: new Date().toISOString(),
+      })
+      return ok(card)
+    } catch (error) {
+      return failFromError(error, 'Could not save the card')
+    }
+  }
+
+  async deleteDeck(id: string): Promise<Result> {
+    try {
+      await this.storage.removeItem(deckKey(id))
+      return ok()
+    } catch (error) {
+      return failFromError(error, 'Could not delete the deck')
+    }
+  }
+
+  private async read(id: string): Promise<Deck | null> {
+    const value = await this.storage.getItem(deckKey(id))
+    return value === null ? null : (JSON.parse(value) as Deck)
+  }
+
+  private save(deck: Deck): Promise<void> {
+    return this.storage.setItem(deckKey(deck.id), JSON.stringify(deck))
+  }
+}
+
+export const guestDeckService = new GuestDeckService()
