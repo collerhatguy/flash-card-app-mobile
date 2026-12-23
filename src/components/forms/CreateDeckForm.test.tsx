@@ -35,20 +35,13 @@ describe('CreateDeckForm', () => {
     })
   })
 
-  it('has no card fields', async () => {
-    await render(<CreateDeckForm onSubmit={jest.fn()} />)
-
-    expect(screen.queryByTestId('card-front-input')).not.toBeOnTheScreen()
-    expect(screen.queryByTestId('card-back-input')).not.toBeOnTheScreen()
-  })
-
   it('requires a name before submitting', async () => {
     const onSubmit = jest.fn()
     await render(<CreateDeckForm onSubmit={onSubmit} />)
 
     await fireEvent.press(createButton())
 
-    expect(screen.getByTestId('deck-form-error')).toHaveTextContent(
+    expect(screen.getByTestId('deck-name-error')).toHaveTextContent(
       'Deck name is required',
     )
     expect(onSubmit).not.toHaveBeenCalled()

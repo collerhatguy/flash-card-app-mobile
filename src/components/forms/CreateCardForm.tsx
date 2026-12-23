@@ -1,42 +1,48 @@
 import { useState } from 'react'
 import { Button, StyleSheet, Text, TextInput, View } from 'react-native'
 
+import { useAsync } from '@/hooks/useAsync'
+import { FormValidators, useForm } from '@/hooks/useForm'
 import type { CardInput } from '@/types/inputs/deck'
 import type { Result } from '@/types/result'
 
 type Props = {
-  /** Saves the card to a deck. */
   onSubmit: (input: CardInput) => Promise<Result<unknown>>
-  /** Called after a successful submit. */
   onCreated?: () => void
 }
 
-/** Adds one card at a time; the fields clear after each save so the next can be typed. */
+type CardFormState = { front: string; back: string }
+
+const initialState: CardFormState = { front: '', back: '' }
+
+const validators: FormValidators<CardFormState> = {
+  front: ({ front }) => (front.trim() ? undefined : 'A card needs a front'),
+  back: ({ back }) => (back.trim() ? undefined : 'A card needs a back'),
+}
+
 export function CreateCardForm({ onSubmit, onCreated }: Props) {
-  const [front, setFront] = useState('')
-  const [back, setBack] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [submitting, setSubmitting] = useState(false)
+  const { values, errors, isValid, handleChange, reset } = useForm(
+    initialState,
+    validators,
+  )
+  // Field errors stay hidden until the first submit attempt.
+  const [showErrors, setShowErrors] = useState(false)
+  const submitAsync = useAsync(onSubmit)
 
   const submit = async () => {
-    setError(null)
+    submitAsync.clearError()
+    setShowErrors(true)
 
-    if (!front.trim() || !back.trim()) {
-      setError('A card needs both a front and a back')
-      return
-    }
+    if (!isValid) return
 
-    setSubmitting(true)
-    const result = await onSubmit({ front: front.trim(), back: back.trim() })
-    setSubmitting(false)
+    const result = await submitAsync.run({
+      front: values.front.trim(),
+      back: values.back.trim(),
+    })
+    if (!result.success) return
 
-    if (!result.success) {
-      setError(result.message)
-      return
-    }
-
-    setFront('')
-    setBack('')
+    reset()
+    setShowErrors(false)
     onCreated?.()
   }
 
@@ -45,38 +51,48 @@ export function CreateCardForm({ onSubmit, onCreated }: Props) {
       <Text style={styles.label}>Front</Text>
       <TextInput
         style={[styles.input, styles.multiline]}
-        value={front}
-        onChangeText={setFront}
+        value={values.front}
+        onChangeText={handleChange('front')}
         placeholder="Question or term"
         accessibilityLabel="Card front"
         testID="card-front-input"
         multiline
-        editable={!submitting}
+        editable={!submitAsync.isRunning}
       />
+      {showErrors && errors.front && (
+        <Text style={styles.error} testID="card-front-error">
+          {errors.front}
+        </Text>
+      )}
 
       <Text style={styles.label}>Back</Text>
       <TextInput
         style={[styles.input, styles.multiline]}
-        value={back}
-        onChangeText={setBack}
+        value={values.back}
+        onChangeText={handleChange('back')}
         placeholder="Answer or definition"
         accessibilityLabel="Card back"
         testID="card-back-input"
         multiline
-        editable={!submitting}
+        editable={!submitAsync.isRunning}
       />
-
-      {error ? (
-        <Text style={styles.error} testID="card-form-error">
-          {error}
+      {showErrors && errors.back && (
+        <Text style={styles.error} testID="card-back-error">
+          {errors.back}
         </Text>
-      ) : null}
+      )}
+
+      {submitAsync.error && (
+        <Text style={styles.error} testID="card-form-error">
+          {submitAsync.error}
+        </Text>
+      )}
 
       <Button
         testID="card-submit-button"
-        title={submitting ? 'Adding…' : 'Add card'}
+        title={submitAsync.isRunning ? 'Adding…' : 'Add card'}
         onPress={submit}
-        disabled={submitting}
+        disabled={submitAsync.isRunning}
       />
     </View>
   )

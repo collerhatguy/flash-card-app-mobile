@@ -1,42 +1,45 @@
 import { useState } from 'react'
 import { Button, StyleSheet, Text, TextInput, View } from 'react-native'
 
+import { useAsync } from '@/hooks/useAsync'
+import { FormValidators, useForm } from '@/hooks/useForm'
 import type { Deck } from '@/types/deck'
 import type { CreateDeckInput } from '@/types/inputs/deck'
 import type { Result } from '@/types/result'
 
 type Props = {
-  /** Saves the deck, e.g. `input => deckService.createDeck(input)`. */
   onSubmit: (input: CreateDeckInput) => Promise<Result<Deck>>
-  /** Called with the saved deck after a successful submit. */
   onCreated?: (deck: Deck) => void
 }
 
+type DeckFormState = { name: string; description: string }
+
+const initialState: DeckFormState = { name: '', description: '' }
+
+const validators: FormValidators<DeckFormState> = {
+  name: ({ name }) => (name.trim() ? undefined : 'Deck name is required'),
+}
+
 export function CreateDeckForm({ onSubmit, onCreated }: Props) {
-  const [name, setName] = useState('')
-  const [description, setDescription] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [submitting, setSubmitting] = useState(false)
+  const { values, errors, isValid, handleChange, reset } = useForm(
+    initialState,
+    validators,
+  )
+  // Field errors stay hidden until the first submit attempt.
+  const [showErrors, setShowErrors] = useState(false)
+  const submitAsync = useAsync(onSubmit)
 
   const submit = async () => {
-    setError(null)
+    submitAsync.clearError()
+    setShowErrors(true)
 
-    if (!name.trim()) {
-      setError('Deck name is required')
-      return
-    }
+    if (!isValid) return
 
-    setSubmitting(true)
-    const result = await onSubmit({ name, description })
-    setSubmitting(false)
+    const result = await submitAsync.run(values)
+    if (!result.success) return
 
-    if (!result.success) {
-      setError(result.message)
-      return
-    }
-
-    setName('')
-    setDescription('')
+    reset()
+    setShowErrors(false)
     onCreated?.(result.payload)
   }
 
@@ -45,37 +48,42 @@ export function CreateDeckForm({ onSubmit, onCreated }: Props) {
       <Text style={styles.label}>Name</Text>
       <TextInput
         style={styles.input}
-        value={name}
-        onChangeText={setName}
+        value={values.name}
+        onChangeText={handleChange('name')}
         placeholder="e.g. Spanish verbs"
         accessibilityLabel="Deck name"
         testID="deck-name-input"
-        editable={!submitting}
+        editable={!submitAsync.isRunning}
       />
+      {showErrors && errors.name && (
+        <Text style={styles.error} testID="deck-name-error">
+          {errors.name}
+        </Text>
+      )}
 
       <Text style={styles.label}>Description</Text>
       <TextInput
         style={[styles.input, styles.multiline]}
-        value={description}
-        onChangeText={setDescription}
+        value={values.description}
+        onChangeText={handleChange('description')}
         placeholder="Optional"
         accessibilityLabel="Deck description"
         testID="deck-description-input"
         multiline
-        editable={!submitting}
+        editable={!submitAsync.isRunning}
       />
 
-      {error ? (
+      {submitAsync.error && (
         <Text style={styles.error} testID="deck-form-error">
-          {error}
+          {submitAsync.error}
         </Text>
-      ) : null}
+      )}
 
       <Button
         testID="deck-submit-button"
-        title={submitting ? 'Creating…' : 'Create deck'}
+        title={submitAsync.isRunning ? 'Creating…' : 'Create deck'}
         onPress={submit}
-        disabled={submitting}
+        disabled={submitAsync.isRunning}
       />
     </View>
   )

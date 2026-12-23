@@ -27,9 +27,10 @@ describe('CreateCardForm', () => {
     await fireEvent.changeText(frontInput(), 'hablar')
     await fireEvent.press(addButton())
 
-    expect(screen.getByTestId('card-form-error')).toHaveTextContent(
-      'A card needs both a front and a back',
+    expect(screen.getByTestId('card-back-error')).toHaveTextContent(
+      'A card needs a back',
     )
+    expect(screen.queryByTestId('card-front-error')).toBeNull()
     expect(onSubmit).not.toHaveBeenCalled()
   })
 

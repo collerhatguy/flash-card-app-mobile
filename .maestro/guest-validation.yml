@@ -11,7 +11,7 @@ name: Guest forms show validation errors
 - tapOn:
     id: deck-submit-button
 - assertVisible:
-    id: deck-form-error
+    id: deck-name-error
     text: Deck name is required
 
 - tapOn:
@@ -29,5 +29,5 @@ name: Guest forms show validation errors
 - tapOn:
     id: card-submit-button
 - assertVisible:
-    id: card-form-error
-    text: A card needs both a front and a back
+    id: card-back-error
+    text: A card needs a back
