@@ -42,6 +42,11 @@ name: Guest creates a deck and adds a card
 - hideKeyboard
 - tapOn:
     id: card-submit-button
+# The form stays open for the next card and confirms with a toast
+- assertVisible:
+    id: card-created-toast
+    text: Card created
+- back
 - assertVisible:
     id: deck-card-count
     text: 1 card

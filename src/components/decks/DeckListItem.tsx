@@ -20,11 +20,11 @@ export function DeckListItem({ deck, onAddCard }: Props) {
       <Text style={styles.name} testID="deck-name">
         {deck.name}
       </Text>
-      {deck.description ? (
+      {deck.description && (
         <Text style={styles.description} testID="deck-description">
           {deck.description}
         </Text>
-      ) : null}
+      )}
       <Text style={styles.count} testID="deck-card-count">
         {count === 1 ? '1 card' : `${count} cards`}
       </Text>
@@ -54,8 +54,8 @@ export function DeckListItem({ deck, onAddCard }: Props) {
         </Pressable>
       </View>
 
-      {expanded ? (
-        count === 0 ? (
+      {expanded &&
+        (count === 0 ? (
           <Text style={styles.noCards} testID="deck-no-cards">
             No cards yet.
           </Text>
@@ -66,8 +66,7 @@ export function DeckListItem({ deck, onAddCard }: Props) {
               <CardListItem key={card.id} card={card} />
             ))}
           </ScrollView>
-        )
-      ) : null}
+        ))}
     </View>
   )
 }

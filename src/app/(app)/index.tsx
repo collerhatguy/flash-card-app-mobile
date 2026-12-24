@@ -1,5 +1,5 @@
 import { Link, router, useFocusEffect } from 'expo-router'
-import { useCallback, useState } from 'react'
+import { useCallback } from 'react'
 import {
   ActivityIndicator,
   FlatList,
@@ -10,31 +10,18 @@ import {
 } from 'react-native'
 
 import { DeckListItem } from '@/components/decks/DeckListItem'
-import { useDeckService } from '@/hooks/useDeckService'
-import type { Deck } from '@/types/deck'
+import { useDeck } from '@/components/providers/DeckProvider'
 
 export default function Index() {
-  const deckService = useDeckService()
-  const [decks, setDecks] = useState<Deck[]>()
-  const [error, setError] = useState<string>('')
+  const { decks, decksError: error, refreshDecks } = useDeck()
 
-  const refreshDecks = useCallback(() => {
-    let active = true
-    deckService.listDecks().then(result => {
-      if (!active) return
-      if (result.success) {
-        setDecks(result.payload)
-        setError('')
-      } else {
-        setError(result.message)
-      }
-    })
-    return () => {
-      active = false
-    }
-  }, [deckService])
-
-  useFocusEffect(refreshDecks)
+  // Show the cached decks straight away and refresh them whenever the screen
+  // comes back into view.
+  useFocusEffect(
+    useCallback(() => {
+      refreshDecks()
+    }, [refreshDecks]),
+  )
 
   return (
     <View style={styles.container}>

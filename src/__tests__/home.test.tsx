@@ -1,4 +1,6 @@
+import { router } from 'expo-router'
 import {
+  act,
   fireEvent,
   renderRouter,
   screen,
@@ -105,6 +107,13 @@ describe('HomeScreen', () => {
     await fireEvent.changeText(screen.getByTestId('card-back-input'), 'to speak')
     await fireEvent.press(screen.getByTestId('card-submit-button'))
 
+    // The form stays open for the next card and confirms with a toast.
+    expect(
+      await screen.findByTestId('card-created-toast'),
+    ).toHaveTextContent('Card created')
+    expect(screen).toHavePathname('/new-card')
+
+    await act(() => router.back())
     await waitFor(() => expect(screen).toHavePathname('/'))
     await waitFor(() =>
       expect(screen.getByTestId('deck-card-count')).toHaveTextContent('1 card'),

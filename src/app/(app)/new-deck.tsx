@@ -1,15 +1,10 @@
 import { router } from 'expo-router'
 
 import { CreateDeckForm } from '@/components/forms/CreateDeckForm'
-import { useDeckService } from '@/hooks/useDeckService'
+import { useDeck } from '@/components/providers/DeckProvider'
 
 export default function NewDeckScreen() {
-  const deckService = useDeckService()
+  const { createDeck } = useDeck()
 
-  return (
-    <CreateDeckForm
-      onSubmit={input => deckService.createDeck(input)}
-      onCreated={() => router.back()}
-    />
-  )
+  return <CreateDeckForm onSubmit={createDeck} onCreated={() => router.back()} />
 }
