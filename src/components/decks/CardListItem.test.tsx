@@ -17,6 +17,13 @@ jest.mock('@/components/providers/DeckProvider', () => ({
 
 const card = { id: 'c1', front: 'hablar', back: 'to speak' }
 const deleteButton = () => screen.getByTestId('card-delete-button')
+const dialog = () => screen.queryByTestId('card-delete-dialog')
+
+/** Presses Delete and then confirms in the popup. */
+async function deleteAndConfirm() {
+  await fireEvent.press(deleteButton())
+  await fireEvent.press(screen.getByTestId('card-delete-confirm'))
+}
 
 function mockDeleteCard(
   deleteCard: jest.Mock<Promise<Result>> = jest.fn().mockResolvedValue(ok()),
@@ -36,14 +43,38 @@ describe('CardListItem', () => {
     expect(screen.getByTestId('card-back')).toHaveTextContent('to speak')
   })
 
-  it('deletes the card from its deck', async () => {
+  it('asks for confirmation before deleting', async () => {
     const deleteCard = mockDeleteCard()
     await render(<CardListItem deckId="deck-1" card={card} />)
 
     expect(deleteButton()).toHaveAccessibleName('Delete card hablar')
+    expect(dialog()).not.toBeOnTheScreen()
+
     await fireEvent.press(deleteButton())
 
+    expect(dialog()).toHaveTextContent('"hablar" will be deleted', { exact: false })
+    expect(deleteCard).not.toHaveBeenCalled()
+  })
+
+  it('deletes once confirmed', async () => {
+    const deleteCard = mockDeleteCard()
+    await render(<CardListItem deckId="deck-1" card={card} />)
+
+    await deleteAndConfirm()
+
     expect(deleteCard).toHaveBeenCalledWith('deck-1', 'c1')
+    expect(dialog()).not.toBeOnTheScreen()
+  })
+
+  it('does not delete when cancelled', async () => {
+    const deleteCard = mockDeleteCard()
+    await render(<CardListItem deckId="deck-1" card={card} />)
+
+    await fireEvent.press(deleteButton())
+    await fireEvent.press(screen.getByTestId('card-delete-cancel'))
+
+    expect(dialog()).not.toBeOnTheScreen()
+    expect(deleteCard).not.toHaveBeenCalled()
   })
 
   it('disables the button while deleting', async () => {
@@ -53,22 +84,20 @@ describe('CardListItem', () => {
     )
     await render(<CardListItem deckId="deck-1" card={card} />)
 
-    // press waits for the handler's promise, which is still pending here.
-    const pressed = fireEvent.press(deleteButton())
+    await deleteAndConfirm()
 
-    await waitFor(() => expect(deleteButton()).toBeDisabled())
+    expect(deleteButton()).toBeDisabled()
     expect(deleteButton()).toHaveTextContent('Deleting…')
 
     finish(ok())
     await waitFor(() => expect(deleteButton()).toBeEnabled())
-    await pressed
   })
 
   it('shows the message when deleting fails', async () => {
     mockDeleteCard(jest.fn().mockResolvedValue(fail('Storage unavailable')))
     await render(<CardListItem deckId="deck-1" card={card} />)
 
-    await fireEvent.press(deleteButton())
+    await deleteAndConfirm()
 
     expect(screen.getByTestId('card-delete-error')).toHaveTextContent(
       'Storage unavailable',

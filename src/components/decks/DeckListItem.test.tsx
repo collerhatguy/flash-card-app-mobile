@@ -1,20 +1,44 @@
-import { fireEvent, render, screen } from '@testing-library/react-native'
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react-native'
 
 import { useDeck } from '@/components/providers/DeckProvider'
 import type { Deck } from '@/types/deck'
+import type { Result } from '@/types/result'
+import { fail, ok } from '@/utils/result'
 
 import { DeckListItem } from './DeckListItem'
 
-// The expanded card list's items use useDeck to delete cards.
 jest.mock('@/components/providers/DeckProvider', () => ({
   useDeck: jest.fn(),
 }))
 
-beforeEach(() => {
+/** Mocks useDeck with the deleteDeck given; card items also need deleteCard. */
+function mockDeleteDeck(
+  deleteDeck: jest.Mock<Promise<Result>> = jest.fn().mockResolvedValue(ok()),
+) {
   jest.mocked(useDeck).mockReturnValue({
+    deleteDeck,
     deleteCard: jest.fn(),
   } as unknown as ReturnType<typeof useDeck>)
+  return deleteDeck
+}
+
+beforeEach(() => {
+  mockDeleteDeck()
 })
+
+const deleteButton = () => screen.getByTestId('deck-delete-button')
+const dialog = () => screen.queryByTestId('deck-delete-dialog')
+
+/** Presses Delete and then confirms in the popup. */
+async function deleteAndConfirm() {
+  await fireEvent.press(deleteButton())
+  await fireEvent.press(screen.getByTestId('deck-delete-confirm'))
+}
 
 function makeDeck(overrides: Partial<Deck> = {}): Deck {
   return {
@@ -96,5 +120,82 @@ describe('DeckListItem', () => {
     expect(screen.getByTestId('deck-no-cards')).toHaveTextContent(
       'No cards yet.',
     )
+  })
+
+  it('asks for confirmation before deleting', async () => {
+    const deleteDeck = mockDeleteDeck()
+    await render(<DeckListItem deck={makeDeck()} onAddCard={jest.fn()} />)
+
+    expect(deleteButton()).toHaveAccessibleName('Delete deck Spanish')
+    expect(dialog()).not.toBeOnTheScreen()
+
+    await fireEvent.press(deleteButton())
+
+    expect(dialog()).toHaveTextContent('"Spanish" will be deleted', { exact: false })
+    expect(deleteDeck).not.toHaveBeenCalled()
+  })
+
+  it("says how many cards will go with the deck", async () => {
+    await render(
+      <DeckListItem
+        deck={makeDeck({ cards: [card(1), card(2)] })}
+        onAddCard={jest.fn()}
+      />,
+    )
+
+    await fireEvent.press(deleteButton())
+
+    expect(dialog()).toHaveTextContent('"Spanish" and its 2 cards will be deleted', {
+      exact: false,
+    })
+  })
+
+  it('deletes once confirmed', async () => {
+    const deleteDeck = mockDeleteDeck()
+    await render(<DeckListItem deck={makeDeck()} onAddCard={jest.fn()} />)
+
+    await deleteAndConfirm()
+
+    expect(deleteDeck).toHaveBeenCalledWith('deck-1')
+    expect(dialog()).not.toBeOnTheScreen()
+  })
+
+  it('does not delete when cancelled', async () => {
+    const deleteDeck = mockDeleteDeck()
+    await render(<DeckListItem deck={makeDeck()} onAddCard={jest.fn()} />)
+
+    await fireEvent.press(deleteButton())
+    await fireEvent.press(screen.getByTestId('deck-delete-cancel'))
+
+    expect(dialog()).not.toBeOnTheScreen()
+    expect(deleteDeck).not.toHaveBeenCalled()
+  })
+
+  it('disables the delete button while deleting', async () => {
+    let finish: (result: Result) => void = () => {}
+    mockDeleteDeck(
+      jest.fn(() => new Promise<Result>(resolve => (finish = resolve))),
+    )
+    await render(<DeckListItem deck={makeDeck()} onAddCard={jest.fn()} />)
+
+    await deleteAndConfirm()
+
+    expect(deleteButton()).toBeDisabled()
+    expect(deleteButton()).toHaveTextContent('Deleting…')
+
+    finish(ok())
+    await waitFor(() => expect(deleteButton()).toBeEnabled())
+  })
+
+  it('shows the message when deleting fails', async () => {
+    mockDeleteDeck(jest.fn().mockResolvedValue(fail('Storage unavailable')))
+    await render(<DeckListItem deck={makeDeck()} onAddCard={jest.fn()} />)
+
+    await deleteAndConfirm()
+
+    expect(screen.getByTestId('deck-delete-error')).toHaveTextContent(
+      'Storage unavailable',
+    )
+    expect(deleteButton()).toBeEnabled()
   })
 })

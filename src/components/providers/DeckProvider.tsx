@@ -41,6 +41,7 @@ type DeckAction =
   | { type: 'selectedDeckFailed'; id: string; message: string }
   | { type: 'cardAdded'; deckId: string; card: Card }
   | { type: 'cardDeleted'; deckId: string; cardId: string }
+  | { type: 'deckDeleted'; id: string }
 
 const initialState: DeckState = { isLoadingSelectedDeck: false }
 
@@ -118,6 +119,13 @@ function deckReducer(state: DeckState, action: DeckAction): DeckState {
       }
     }
 
+    case 'deckDeleted': {
+      const decks = state.decks?.filter(deck => deck.id !== action.id)
+      if (action.id !== state.selectedDeckId) return { ...state, decks }
+      // The selected deck is gone: nothing is selected any more.
+      return { ...initialState, decks, decksError: state.decksError }
+    }
+
     case 'cardDeleted': {
       const withoutCard = (deck: Deck): Deck => ({
         ...deck,
@@ -150,6 +158,8 @@ type DeckContextValue = DeckState & {
   addCard: (input: CardInput) => Promise<Result<Card>>
   /** Removes a card from a deck, which need not be the selected one. */
   deleteCard: (deckId: string, cardId: string) => Promise<Result>
+  /** Deletes a deck and its cards, and unselects it if it was selected. */
+  deleteDeck: (id: string) => Promise<Result>
 }
 
 const DeckContext = createContext<DeckContextValue | null>(null)
@@ -253,6 +263,17 @@ export function DeckProvider({ children }: { children: ReactNode }) {
     [deckService],
   )
 
+  const deleteDeck = useCallback(
+    async (id: string): Promise<Result> => {
+      const result = await deckService.deleteDeck(id)
+      if (result.success && deckServiceRef.current === deckService) {
+        dispatch({ type: 'deckDeleted', id })
+      }
+      return result
+    },
+    [deckService],
+  )
+
   return (
     <DeckContext.Provider
       value={{
@@ -262,6 +283,7 @@ export function DeckProvider({ children }: { children: ReactNode }) {
         selectDeck,
         addCard,
         deleteCard,
+        deleteDeck,
       }}
     >
       {children}

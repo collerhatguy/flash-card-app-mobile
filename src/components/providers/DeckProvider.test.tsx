@@ -38,7 +38,13 @@ function makeDeck(id: string, cards: Deck['cards'] = []): Deck {
   }
 }
 
-type Stubbed = 'listDecks' | 'getDeck' | 'createDeck' | 'addCard' | 'deleteCard'
+type Stubbed =
+  | 'listDecks'
+  | 'getDeck'
+  | 'createDeck'
+  | 'addCard'
+  | 'deleteCard'
+  | 'deleteDeck'
 
 /** Stubs a service's methods over `decks`, letting `overrides` replace any. */
 function stubService(
@@ -66,6 +72,9 @@ function stubService(
     deleteCard: jest
       .spyOn(service, 'deleteCard')
       .mockImplementation(overrides.deleteCard ?? jest.fn()),
+    deleteDeck: jest
+      .spyOn(service, 'deleteDeck')
+      .mockImplementation(overrides.deleteDeck ?? jest.fn()),
   }
 }
 
@@ -261,5 +270,51 @@ describe('deck cache', () => {
 
     expect(deleted).toEqual(fail('Storage unavailable'))
     expect(result.current.decks?.[0].cards).toEqual([card])
+  })
+
+  it('removes a deleted deck from the cache', async () => {
+    const service = stubService(
+      guestDeckService,
+      [makeDeck('a'), makeDeck('b')],
+      { deleteDeck: jest.fn().mockResolvedValue(ok()) },
+    )
+    const { result } = await renderProvider()
+    await act(() => result.current.refreshDecks())
+    await act(() => result.current.selectDeck('b'))
+
+    const deleted = await act(() => result.current.deleteDeck('a'))
+
+    expect(deleted).toEqual(ok())
+    expect(service.deleteDeck).toHaveBeenCalledWith('a')
+    expect(result.current.decks?.map(d => d.id)).toEqual(['b'])
+    expect(result.current.selectedDeckId).toBe('b')
+  })
+
+  it('unselects the selected deck when it is deleted', async () => {
+    stubService(guestDeckService, [makeDeck('a')], {
+      deleteDeck: jest.fn().mockResolvedValue(ok()),
+    })
+    const { result } = await renderProvider()
+    await act(() => result.current.refreshDecks())
+    await act(() => result.current.selectDeck('a'))
+
+    await act(() => result.current.deleteDeck('a'))
+
+    expect(result.current.decks).toEqual([])
+    expect(result.current.selectedDeckId).toBeUndefined()
+    expect(result.current.selectedDeck).toBeUndefined()
+  })
+
+  it('keeps the cache when deleting a deck fails', async () => {
+    stubService(guestDeckService, [makeDeck('a')], {
+      deleteDeck: jest.fn().mockResolvedValue(fail('Storage unavailable')),
+    })
+    const { result } = await renderProvider()
+    await act(() => result.current.refreshDecks())
+
+    const deleted = await act(() => result.current.deleteDeck('a'))
+
+    expect(deleted).toEqual(fail('Storage unavailable'))
+    expect(result.current.decks?.map(d => d.id)).toEqual(['a'])
   })
 })

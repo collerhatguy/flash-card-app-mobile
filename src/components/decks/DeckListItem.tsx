@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 
+import { useDeck } from '@/components/providers/DeckProvider'
+import { Dialog } from '@/components/ui/Dialog'
+import { useAsync } from '@/hooks/useAsync'
 import type { Deck } from '@/types/deck'
 
 import { CardListItem } from './CardListItem'
@@ -12,7 +15,11 @@ type Props = {
 
 export function DeckListItem({ deck, onAddCard }: Props) {
   const [expanded, setExpanded] = useState(false)
+  const { deleteDeck } = useDeck()
+  const deleteAsync = useAsync(deleteDeck)
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
   const count = deck.cards.length
+  const cardCount = count === 1 ? '1 card' : `${count} cards`
 
   return (
     <View style={styles.container}>
@@ -25,7 +32,7 @@ export function DeckListItem({ deck, onAddCard }: Props) {
         </Text>
       )}
       <Text style={styles.count} testID="deck-card-count">
-        {count === 1 ? '1 card' : `${count} cards`}
+        {cardCount}
       </Text>
 
       <View style={styles.actions}>
@@ -51,7 +58,56 @@ export function DeckListItem({ deck, onAddCard }: Props) {
             {expanded ? 'Hide cards ▲' : 'Show cards ▼'}
           </Text>
         </Pressable>
+
+        <Pressable
+          style={[styles.action, styles.deleteAction]}
+          onPress={() => setConfirmingDelete(true)}
+          disabled={deleteAsync.isRunning}
+          accessibilityRole="button"
+          accessibilityLabel={`Delete deck ${deck.name}`}
+          accessibilityState={{ disabled: deleteAsync.isRunning }}
+          testID="deck-delete-button"
+        >
+          <Text style={styles.deleteText}>
+            {deleteAsync.isRunning ? 'Deleting…' : 'Delete deck'}
+          </Text>
+        </Pressable>
       </View>
+
+      {deleteAsync.error && (
+        <Text style={styles.error} testID="deck-delete-error">
+          {deleteAsync.error}
+        </Text>
+      )}
+
+      <Dialog
+        visible={confirmingDelete}
+        title="Delete deck?"
+        message={
+          count === 0
+            ? `"${deck.name}" will be deleted. This can't be undone.`
+            : `"${deck.name}" and its ${cardCount} will be deleted. This can't be undone.`
+        }
+        onRequestClose={() => setConfirmingDelete(false)}
+        testID="deck-delete-dialog"
+        actions={[
+          {
+            label: 'Cancel',
+            style: 'cancel',
+            onPress: () => setConfirmingDelete(false),
+            testID: 'deck-delete-cancel',
+          },
+          {
+            label: 'Delete',
+            style: 'destructive',
+            onPress: () => {
+              setConfirmingDelete(false)
+              deleteAsync.run(deck.id)
+            },
+            testID: 'deck-delete-confirm',
+          },
+        ]}
+      />
 
       {expanded &&
         (count === 0 ? (
@@ -84,6 +140,10 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: 16, marginTop: 8 },
   action: { paddingVertical: 6 },
   actionText: { color: '#007aff', fontSize: 15, fontWeight: '600' },
+  // Kept apart from the other actions so it is harder to hit by mistake.
+  deleteAction: { marginLeft: 'auto' },
+  deleteText: { color: 'crimson', fontSize: 15, fontWeight: '600' },
+  error: { color: 'crimson', fontSize: 13 },
   cards: { maxHeight: 240, marginTop: 4 },
   noCards: { color: '#666', marginTop: 4 },
 })

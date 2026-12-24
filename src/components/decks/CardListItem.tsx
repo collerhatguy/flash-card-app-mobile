@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 
 import { useDeck } from '@/components/providers/DeckProvider'
+import { Dialog } from '@/components/ui/Dialog'
 import { useAsync } from '@/hooks/useAsync'
 import type { Card } from '@/types/deck'
 
@@ -12,6 +14,7 @@ type Props = {
 export function CardListItem({ deckId, card }: Props) {
   const { deleteCard } = useDeck()
   const deleteAsync = useAsync(deleteCard)
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
 
   return (
     <View style={styles.container}>
@@ -27,7 +30,7 @@ export function CardListItem({ deckId, card }: Props) {
 
         <Pressable
           style={styles.delete}
-          onPress={() => deleteAsync.run(deckId, card.id)}
+          onPress={() => setConfirmingDelete(true)}
           disabled={deleteAsync.isRunning}
           accessibilityRole="button"
           accessibilityLabel={`Delete card ${card.front}`}
@@ -46,6 +49,31 @@ export function CardListItem({ deckId, card }: Props) {
           {deleteAsync.error}
         </Text>
       )}
+
+      <Dialog
+        visible={confirmingDelete}
+        title="Delete card?"
+        message={`"${card.front}" will be deleted. This can't be undone.`}
+        onRequestClose={() => setConfirmingDelete(false)}
+        testID="card-delete-dialog"
+        actions={[
+          {
+            label: 'Cancel',
+            style: 'cancel',
+            onPress: () => setConfirmingDelete(false),
+            testID: 'card-delete-cancel',
+          },
+          {
+            label: 'Delete',
+            style: 'destructive',
+            onPress: () => {
+              setConfirmingDelete(false)
+              deleteAsync.run(deckId, card.id)
+            },
+            testID: 'card-delete-confirm',
+          },
+        ]}
+      />
     </View>
   )
 }
