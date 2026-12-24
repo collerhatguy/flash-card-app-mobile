@@ -38,7 +38,7 @@ function makeDeck(id: string, cards: Deck['cards'] = []): Deck {
   }
 }
 
-type Stubbed = 'listDecks' | 'getDeck' | 'createDeck' | 'addCard'
+type Stubbed = 'listDecks' | 'getDeck' | 'createDeck' | 'addCard' | 'deleteCard'
 
 /** Stubs a service's methods over `decks`, letting `overrides` replace any. */
 function stubService(
@@ -63,6 +63,9 @@ function stubService(
     addCard: jest
       .spyOn(service, 'addCard')
       .mockImplementation(overrides.addCard ?? jest.fn()),
+    deleteCard: jest
+      .spyOn(service, 'deleteCard')
+      .mockImplementation(overrides.deleteCard ?? jest.fn()),
   }
 }
 
@@ -223,5 +226,40 @@ describe('deck cache', () => {
     await act(() => result.current.createDeck({ name: 'Deck new' }))
 
     expect(result.current.decks?.map(d => d.id)).toEqual(['new', 'a'])
+  })
+
+  it('deletes a card from a deck in the cache, leaving the deck in place', async () => {
+    const first = { id: 'c1', front: 'hablar', back: 'to speak' }
+    const second = { id: 'c2', front: 'comer', back: 'to eat' }
+    const service = stubService(
+      guestDeckService,
+      [makeDeck('a'), makeDeck('b', [first, second])],
+      { deleteCard: jest.fn().mockResolvedValue(ok()) },
+    )
+    const { result } = await renderProvider()
+    await act(() => result.current.refreshDecks())
+    await act(() => result.current.selectDeck('b'))
+
+    const deleted = await act(() => result.current.deleteCard('b', 'c1'))
+
+    expect(deleted).toEqual(ok())
+    expect(service.deleteCard).toHaveBeenCalledWith('b', 'c1')
+    expect(result.current.decks?.map(d => d.id)).toEqual(['a', 'b'])
+    expect(result.current.decks?.[1].cards).toEqual([second])
+    expect(result.current.selectedDeck?.cards).toEqual([second])
+  })
+
+  it('keeps the cache when deleting a card fails', async () => {
+    const card = { id: 'c1', front: 'hablar', back: 'to speak' }
+    stubService(guestDeckService, [makeDeck('a', [card])], {
+      deleteCard: jest.fn().mockResolvedValue(fail('Storage unavailable')),
+    })
+    const { result } = await renderProvider()
+    await act(() => result.current.refreshDecks())
+
+    const deleted = await act(() => result.current.deleteCard('a', 'c1'))
+
+    expect(deleted).toEqual(fail('Storage unavailable'))
+    expect(result.current.decks?.[0].cards).toEqual([card])
   })
 })

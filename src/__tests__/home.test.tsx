@@ -123,4 +123,29 @@ describe('HomeScreen', () => {
     expect(screen.getByTestId('card-front')).toHaveTextContent('hablar')
     expect(screen.getByTestId('card-back')).toHaveTextContent('to speak')
   })
+
+  it('deletes a card from a deck', async () => {
+    await guestDeckService.createDeck({
+      name: 'Spanish',
+      cards: [
+        { front: 'hablar', back: 'to speak' },
+        { front: 'comer', back: 'to eat' },
+      ],
+    })
+    await renderRouter(routes)
+
+    await fireEvent.press(await screen.findByTestId('deck-toggle-cards-button'))
+    await fireEvent.press(screen.getAllByTestId('card-delete-button')[0])
+
+    await waitFor(() =>
+      expect(screen.getByTestId('deck-card-count')).toHaveTextContent('1 card'),
+    )
+    expect(screen.getByTestId('card-front')).toHaveTextContent('comer')
+
+    // The deletion was saved, not just removed from the screen.
+    const saved = await guestDeckService.listDecks()
+    expect(saved.success && saved.payload[0].cards).toEqual([
+      expect.objectContaining({ front: 'comer', back: 'to eat' }),
+    ])
+  })
 })

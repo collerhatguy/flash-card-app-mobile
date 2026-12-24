@@ -22,6 +22,11 @@ export interface DeckService {
   updateDeck(id: string, input: UpdateDeckInput): Promise<Result<Deck>>
   /** Adds one card to the end of a deck. Fails if the deck does not exist. */
   addCard(input: CreateCardInput): Promise<Result<Card>>
+  /**
+   * Removes one card from a deck. Fails if the deck does not exist; succeeds
+   * if the card was already gone.
+   */
+  deleteCard(deckId: string, cardId: string): Promise<Result>
   /** Succeeds even if the deck did not exist. */
   deleteDeck(id: string): Promise<Result>
 }

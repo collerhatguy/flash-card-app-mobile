@@ -1,8 +1,20 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
 
+import { useDeck } from '@/components/providers/DeckProvider'
 import type { Deck } from '@/types/deck'
 
 import { DeckListItem } from './DeckListItem'
+
+// The expanded card list's items use useDeck to delete cards.
+jest.mock('@/components/providers/DeckProvider', () => ({
+  useDeck: jest.fn(),
+}))
+
+beforeEach(() => {
+  jest.mocked(useDeck).mockReturnValue({
+    deleteCard: jest.fn(),
+  } as unknown as ReturnType<typeof useDeck>)
+})
 
 function makeDeck(overrides: Partial<Deck> = {}): Deck {
   return {

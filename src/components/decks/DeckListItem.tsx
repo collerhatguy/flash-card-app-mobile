@@ -7,7 +7,6 @@ import { CardListItem } from './CardListItem'
 
 type Props = {
   deck: Deck
-  /** Opens the form for adding a card to this deck. */
   onAddCard: () => void
 }
 
@@ -63,7 +62,7 @@ export function DeckListItem({ deck, onAddCard }: Props) {
           // Nested inside the home screen's list, so Android needs nestedScrollEnabled.
           <ScrollView style={styles.cards} nestedScrollEnabled>
             {deck.cards.map(card => (
-              <CardListItem key={card.id} card={card} />
+              <CardListItem key={card.id} deckId={deck.id} card={card} />
             ))}
           </ScrollView>
         ))}

@@ -134,6 +134,21 @@ export class GuestDeckService implements DeckService {
     }
   }
 
+  async deleteCard(deckId: string, cardId: string): Promise<Result> {
+    try {
+      const deck = await this.read(deckId)
+      if (!deck) return fail(notFound(deckId))
+
+      const cards = deck.cards.filter(card => card.id !== cardId)
+      if (cards.length !== deck.cards.length) {
+        await this.save({ ...deck, cards, updatedAt: new Date().toISOString() })
+      }
+      return ok()
+    } catch (error) {
+      return failFromError(error, 'Could not delete the card')
+    }
+  }
+
   async deleteDeck(id: string): Promise<Result> {
     try {
       await this.storage.removeItem(deckKey(id))

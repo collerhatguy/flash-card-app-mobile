@@ -170,6 +170,49 @@ describe('GuestDeckService', () => {
     ).toEqual({ success: false, message: 'Deck not found: nope' })
   })
 
+  it('deletes a card from a deck', async () => {
+    const service = makeService()
+    jest.useFakeTimers({ now: new Date('2026-01-01T00:00:00Z') })
+    const deck = payloadOf(
+      await service.createDeck({
+        name: 'Spanish',
+        cards: [
+          { front: 'hablar', back: 'to speak' },
+          { front: 'comer', back: 'to eat' },
+        ],
+      }),
+    )
+    jest.setSystemTime(new Date('2026-01-02T00:00:00Z'))
+
+    const result = await service.deleteCard(deck.id, deck.cards[0].id)
+    jest.useRealTimers()
+
+    expect(result).toEqual({ success: true, payload: undefined })
+    const saved = payloadOf(await service.getDeck(deck.id))
+    expect(saved.cards).toEqual([deck.cards[1]])
+    expect(saved.updatedAt).toBe('2026-01-02T00:00:00.000Z')
+  })
+
+  it('succeeds without changing the deck when the card is already gone', async () => {
+    const service = makeService()
+    const deck = payloadOf(
+      await service.createDeck({
+        name: 'Spanish',
+        cards: [{ front: 'hablar', back: 'to speak' }],
+      }),
+    )
+
+    expect((await service.deleteCard(deck.id, 'nope')).success).toBe(true)
+    expect(payloadOf(await service.getDeck(deck.id))).toEqual(deck)
+  })
+
+  it('fails to delete a card from a missing deck', async () => {
+    expect(await makeService().deleteCard('nope', 'c1')).toEqual({
+      success: false,
+      message: 'Deck not found: nope',
+    })
+  })
+
   it('deletes a deck, and deleting a missing deck still succeeds', async () => {
     const service = makeService()
     const deck = payloadOf(await service.createDeck({ name: 'Temp' }))
@@ -206,6 +249,7 @@ describe('GuestDeckService', () => {
       expect(
         await service.addCard({ deckId: 'a', front: 'f', back: 'b' }),
       ).toEqual(failure)
+      expect(await service.deleteCard('a', 'c')).toEqual(failure)
       expect(await service.deleteDeck('a')).toEqual(failure)
     })
   })

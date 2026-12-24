@@ -3,7 +3,6 @@ import {
   useCallback,
   useContext,
   useLayoutEffect,
-  useMemo,
   useReducer,
   useRef,
   useState,
@@ -41,6 +40,7 @@ type DeckAction =
   | { type: 'deckSelected'; id: string | undefined }
   | { type: 'selectedDeckFailed'; id: string; message: string }
   | { type: 'cardAdded'; deckId: string; card: Card }
+  | { type: 'cardDeleted'; deckId: string; cardId: string }
 
 const initialState: DeckState = { isLoadingSelectedDeck: false }
 
@@ -117,6 +117,25 @@ function deckReducer(state: DeckState, action: DeckAction): DeckState {
           selected?.id === action.deckId ? withCard(selected) : selected,
       }
     }
+
+    case 'cardDeleted': {
+      const withoutCard = (deck: Deck): Deck => ({
+        ...deck,
+        cards: deck.cards.filter(card => card.id !== action.cardId),
+        updatedAt: new Date().toISOString(),
+      })
+      const selected = state.selectedDeck
+      return {
+        ...state,
+        // Left in place rather than moved to the top, so the list doesn't jump
+        // under the user's finger. The next refresh puts it in order.
+        decks: state.decks?.map(deck =>
+          deck.id === action.deckId ? withoutCard(deck) : deck,
+        ),
+        selectedDeck:
+          selected?.id === action.deckId ? withoutCard(selected) : selected,
+      }
+    }
   }
 }
 
@@ -129,6 +148,8 @@ type DeckContextValue = DeckState & {
   selectDeck: (id: string | undefined) => void
   /** Adds a card to the selected deck and updates the cache. */
   addCard: (input: CardInput) => Promise<Result<Card>>
+  /** Removes a card from a deck, which need not be the selected one. */
+  deleteCard: (deckId: string, cardId: string) => Promise<Result>
 }
 
 const DeckContext = createContext<DeckContextValue | null>(null)
@@ -143,17 +164,6 @@ export function DeckProvider({ children }: { children: ReactNode }) {
   const { status } = useAuth()
 
   const [state, dispatch] = useReducer(deckReducer, initialState)
-  // FIXME: this causes "Too many re-renders". The React Compiler (on in
-  // app.json) replaces this useMemo with its own memoization and hoists the
-  // dispatch out of it, so `dispatch({ type: 'reset' })` runs unconditionally
-  // on every render. A dispatch during render always makes React render again
-  // (even though 'reset' returns the same state), which dispatches again...
-  // until React gives up after 25 passes. Jest doesn't run the compiler, so the
-  // tests pass. Even without the compiler, useMemo must not have side effects:
-  // React may re-run it whenever it likes (and twice in Strict Mode).
-  // Resetting must be conditional on the service actually changing, e.g. the
-  // previous `const [prevService, setPrevService] = useState(service)` +
-  // `if (service !== prevService) { ... }` pattern.
   const deckService =
     status === 'signedIn' ? backendDeckService : guestDeckService
 
@@ -232,12 +242,31 @@ export function DeckProvider({ children }: { children: ReactNode }) {
     [deckService],
   )
 
-  const value = useMemo<DeckContextValue>(
-    () => ({ ...state, refreshDecks, createDeck, selectDeck, addCard }),
-    [state, refreshDecks, createDeck, selectDeck, addCard],
+  const deleteCard = useCallback(
+    async (deckId: string, cardId: string): Promise<Result> => {
+      const result = await deckService.deleteCard(deckId, cardId)
+      if (result.success && deckServiceRef.current === deckService) {
+        dispatch({ type: 'cardDeleted', deckId, cardId })
+      }
+      return result
+    },
+    [deckService],
   )
 
-  return <DeckContext.Provider value={value}>{children}</DeckContext.Provider>
+  return (
+    <DeckContext.Provider
+      value={{
+        ...state,
+        refreshDecks,
+        createDeck,
+        selectDeck,
+        addCard,
+        deleteCard,
+      }}
+    >
+      {children}
+    </DeckContext.Provider>
+  )
 }
 
 /** The current user's decks and the selected deck. Use inside `<DeckProvider>`. */
