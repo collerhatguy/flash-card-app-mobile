@@ -46,8 +46,6 @@ export function CreateCardForm({ onCreated }: Props) {
   )
   // Field errors stay hidden until the first submit attempt.
   const [showErrors, setShowErrors] = useState(false)
-  // Bumped on each success so the toast replays even with the same message.
-  const [toastId, setToastId] = useState(0)
   const [toastMessage, setToastMessage] = useState<string>()
   const submitAsync = useAsync(addCard)
 
@@ -63,7 +61,6 @@ export function CreateCardForm({ onCreated }: Props) {
 
     reset()
     setShowErrors(false)
-    setToastId(id => id + 1)
     setToastMessage('Card created')
     onCreated?.()
   }
@@ -121,12 +118,13 @@ export function CreateCardForm({ onCreated }: Props) {
         />
       </View>
 
-      <Toast
-        key={toastId}
-        message={toastMessage}
-        onHide={() => setToastMessage(undefined)}
-        testID="card-created-toast"
-      />
+      {toastMessage && (
+        <Toast
+          message={toastMessage}
+          onHide={() => setToastMessage(undefined)}
+          testID="card-created-toast"
+        />
+      )}
     </View>
   )
 }

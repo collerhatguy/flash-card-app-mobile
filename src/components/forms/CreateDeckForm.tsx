@@ -16,6 +16,8 @@ type DeckFormState = { name: string; description: string }
 
 const initialState: DeckFormState = { name: '', description: '' }
 
+const PLACEHOLDER_COLOR = '#888'
+
 const validators: FormValidators<DeckFormState> = {
   name: ({ name }) => (name.trim() ? undefined : 'Deck name is required'),
 }
@@ -51,6 +53,7 @@ export function CreateDeckForm({ onSubmit, onCreated }: Props) {
         value={values.name}
         onChangeText={handleChange('name')}
         placeholder="e.g. Spanish verbs"
+        placeholderTextColor={PLACEHOLDER_COLOR}
         accessibilityLabel="Deck name"
         testID="deck-name-input"
         editable={!submitAsync.isRunning}
@@ -67,6 +70,7 @@ export function CreateDeckForm({ onSubmit, onCreated }: Props) {
         value={values.description}
         onChangeText={handleChange('description')}
         placeholder="Optional"
+        placeholderTextColor={PLACEHOLDER_COLOR}
         accessibilityLabel="Deck description"
         testID="deck-description-input"
         multiline

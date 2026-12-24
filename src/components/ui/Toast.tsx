@@ -2,11 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Animated, StyleSheet, Text } from 'react-native'
 
 type Props = {
-  /** The text to show. The toast is hidden while this is empty. */
   message?: string
-  /** Called once the toast has finished hiding, so the owner can clear `message`. */
   onHide: () => void
-  /** How long the toast stays fully visible, in milliseconds. */
   duration?: number
   testID?: string
 }
