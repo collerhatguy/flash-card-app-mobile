@@ -1,0 +1,82 @@
+# name: E2E (Android)
+
+# on:
+#   pull_request:
+#     branches: [main]
+#   workflow_dispatch:
+
+# permissions:
+#   contents: read
+
+# concurrency:
+#   group: e2e-android-${{ github.ref }}
+#   cancel-in-progress: true
+
+# jobs:
+#   maestro:
+#     name: Maestro flows
+#     runs-on: ubuntu-latest
+#     timeout-minutes: 45
+#     env:
+#       # Baked into the JS bundle at build time. The guest flows still pass
+#       # without them (the app falls back to signed out).
+#       EXPO_PUBLIC_APP_SCHEME: ${{ secrets.EXPO_PUBLIC_APP_SCHEME }}
+#       EXPO_PUBLIC_COGNITO_USER_POOL_ID: ${{ secrets.EXPO_PUBLIC_COGNITO_USER_POOL_ID }}
+#       EXPO_PUBLIC_COGNITO_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_COGNITO_CLIENT_ID }}
+#       EXPO_PUBLIC_COGNITO_DOMAIN: ${{ secrets.EXPO_PUBLIC_COGNITO_DOMAIN }}
+#     steps:
+#       - uses: actions/checkout@v4
+
+#       - uses: actions/setup-node@v4
+#         with:
+#           node-version: 24.x
+#           cache: npm
+
+#       - uses: actions/setup-java@v4
+#         with:
+#           distribution: temurin
+#           java-version: 17
+
+#       - uses: gradle/actions/setup-gradle@v4
+
+#       - run: npm ci
+
+#       # android/ is generated (Continuous Native Generation), so create it here.
+#       - name: Generate the Android project
+#         run: npx expo prebuild --platform android --no-install
+
+#       - name: Build the release APK
+#         working-directory: android
+#         run: ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon
+
+#       - name: Install Maestro
+#         run: |
+#           curl -fsSL "https://get.maestro.mobile.dev" | bash
+#           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+#       - name: Enable KVM for the emulator
+#         run: |
+#           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+#           sudo udevadm control --reload-rules
+#           sudo udevadm trigger --name-match=kvm
+
+#       - name: Run Maestro flows on an emulator
+#         uses: reactivecircus/android-emulator-runner@v2
+#         with:
+#           api-level: 35
+#           target: google_apis
+#           arch: x86_64
+#           disable-animations: true
+#           script: |
+#             adb install -r android/app/build/outputs/apk/release/app-release.apk
+#             maestro test .maestro/ --format junit --output maestro-report.xml --test-output-dir maestro-output
+
+#       - name: Upload Maestro results
+#         if: always()
+#         uses: actions/upload-artifact@v4
+#         with:
+#           name: maestro-results
+#           path: |
+#             maestro-report.xml
+#             maestro-output/
+#           if-no-files-found: ignore

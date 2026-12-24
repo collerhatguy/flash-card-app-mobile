@@ -1,0 +1,126 @@
+import { router } from 'expo-router'
+import {
+  act,
+  fireEvent,
+  renderRouter,
+  screen,
+  waitFor,
+} from 'expo-router/testing-library'
+
+import AppLayout from '@/app/(app)/_layout'
+import HomeScreen from '@/app/(app)/index'
+import NewCardScreen from '@/app/(app)/new-card'
+import NewDeckScreen from '@/app/(app)/new-deck'
+import { useAuth } from '@/components/providers/AuthProvider'
+import { guestDeckService } from '@/services/guestDeckService'
+import { fail } from '@/utils/result'
+
+jest.mock('@react-native-async-storage/async-storage', () =>
+  jest.requireActual('@react-native-async-storage/async-storage/jest'),
+)
+jest.mock('@/components/providers/AuthProvider', () => ({
+  useAuth: jest.fn(),
+}))
+
+const routes = {
+  _layout: AppLayout,
+  index: HomeScreen,
+  'new-deck': NewDeckScreen,
+  'new-card': NewCardScreen,
+}
+
+beforeEach(async () => {
+  jest.mocked(useAuth).mockReturnValue({
+    status: 'guest',
+    userId: null,
+    signInWithGoogle: jest.fn(),
+    signInWithCognito: jest.fn(),
+    signOut: jest.fn(),
+    continueAsGuest: jest.fn(),
+  })
+
+  // The service is a shared singleton over in-memory storage: start empty.
+  const result = await guestDeckService.listDecks()
+  if (result.success) {
+    await Promise.all(
+      result.payload.map(d => guestDeckService.deleteDeck(d.id)),
+    )
+  }
+})
+
+describe('HomeScreen', () => {
+  it('says there are no decks yet when there are none', async () => {
+    await renderRouter(routes)
+
+    expect(await screen.findByTestId('decks-empty')).toHaveTextContent(
+      'No decks yet. Create one to get started.',
+    )
+  })
+
+  it('lists saved decks with their description and card count', async () => {
+    await guestDeckService.createDeck({
+      name: 'Spanish',
+      description: 'Verbs',
+      cards: [{ front: 'hablar', back: 'to speak' }],
+    })
+    await renderRouter(routes)
+
+    expect(await screen.findByTestId('deck-name')).toHaveTextContent('Spanish')
+    expect(screen.getByTestId('deck-description')).toHaveTextContent('Verbs')
+    expect(screen.getByTestId('deck-card-count')).toHaveTextContent('1 card')
+  })
+
+  it('shows the message when decks cannot be loaded', async () => {
+    jest
+      .spyOn(guestDeckService, 'listDecks')
+      .mockResolvedValue(fail('Storage unavailable'))
+    await renderRouter(routes)
+
+    expect(await screen.findByTestId('decks-error')).toHaveTextContent(
+      'Storage unavailable',
+    )
+  })
+
+  it('shows a newly created deck after returning from the form', async () => {
+    await renderRouter(routes)
+    await screen.findByTestId('decks-empty')
+
+    await fireEvent.press(screen.getByTestId('new-deck-button'))
+    expect(screen).toHavePathname('/new-deck')
+
+    await fireEvent.changeText(screen.getByTestId('deck-name-input'), 'Spanish')
+    await fireEvent.press(screen.getByTestId('deck-submit-button'))
+
+    await waitFor(() => expect(screen).toHavePathname('/'))
+    expect(await screen.findByTestId('deck-name')).toHaveTextContent('Spanish')
+    expect(screen.getByTestId('deck-card-count')).toHaveTextContent('0 cards')
+  })
+
+  it("adds a card to a deck and shows it in the deck's card list", async () => {
+    await guestDeckService.createDeck({ name: 'Spanish' })
+    await renderRouter(routes)
+
+    await fireEvent.press(await screen.findByTestId('deck-add-card-button'))
+    expect(screen).toHavePathname('/new-card')
+
+    await fireEvent.changeText(screen.getByTestId('card-front-input'), 'hablar')
+    await fireEvent.changeText(screen.getByTestId('card-back-input'), 'to speak')
+    await fireEvent.press(screen.getByTestId('card-submit-button'))
+
+    // The form stays open for the next card and confirms with a toast.
+    expect(
+      await screen.findByTestId('card-created-toast'),
+    ).toHaveTextContent('Card created')
+    expect(screen).toHavePathname('/new-card')
+
+    await act(() => router.back())
+    await waitFor(() => expect(screen).toHavePathname('/'))
+    await waitFor(() =>
+      expect(screen.getByTestId('deck-card-count')).toHaveTextContent('1 card'),
+    )
+
+    await fireEvent.press(screen.getByTestId('deck-toggle-cards-button'))
+    expect(screen.getByTestId('card-front')).toHaveTextContent('hablar')
+    expect(screen.getByTestId('card-back')).toHaveTextContent('to speak')
+  })
+})

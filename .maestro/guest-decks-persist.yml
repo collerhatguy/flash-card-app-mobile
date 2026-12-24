@@ -1,0 +1,28 @@
+# Guest decks are saved on the device and survive an app restart.
+appId: jacob.shomali.flashcards
+name: Guest decks persist across restarts
+---
+- launchApp:
+    clearState: true
+- runFlow: subflows/continue-as-guest.yml
+- tapOn:
+    id: new-deck-button
+- tapOn:
+    id: deck-name-input
+- inputText: Kept Deck
+- hideKeyboard
+- tapOn:
+    id: deck-submit-button
+- assertVisible:
+    id: deck-name
+    text: Kept Deck
+
+# Restart without clearing data. Guest mode itself is not remembered,
+# so continue as guest again and check the deck is still there.
+- stopApp
+- launchApp:
+    clearState: false
+- runFlow: subflows/continue-as-guest.yml
+- assertVisible:
+    id: deck-name
+    text: Kept Deck

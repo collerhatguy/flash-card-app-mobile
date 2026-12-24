@@ -1,0 +1,33 @@
+# The forms refuse to save incomplete input.
+appId: jacob.shomali.flashcards
+name: Guest forms show validation errors
+---
+- launchApp:
+    clearState: true
+- runFlow: subflows/continue-as-guest.yml
+
+- tapOn:
+    id: new-deck-button
+- tapOn:
+    id: deck-submit-button
+- assertVisible:
+    id: deck-name-error
+    text: Deck name is required
+
+- tapOn:
+    id: deck-name-input
+- inputText: Math
+- hideKeyboard
+- tapOn:
+    id: deck-submit-button
+- tapOn:
+    id: deck-add-card-button
+- tapOn:
+    id: card-front-input
+- inputText: 1+1
+- hideKeyboard
+- tapOn:
+    id: card-submit-button
+- assertVisible:
+    id: card-back-error
+    text: A card needs a back

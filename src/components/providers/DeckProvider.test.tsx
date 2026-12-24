@@ -1,0 +1,227 @@
+import { act, renderHook, waitFor } from '@testing-library/react-native'
+
+import { useAuth } from '@/components/providers/AuthProvider'
+import { backendDeckService } from '@/services/backendDeckService'
+import { guestDeckService } from '@/services/guestDeckService'
+import type { Deck } from '@/types/deck'
+import type { DeckService } from '@/types/deckService'
+import { fail, ok } from '@/utils/result'
+
+import { DeckProvider, useDeck } from './DeckProvider'
+
+jest.mock('@react-native-async-storage/async-storage', () =>
+  jest.requireActual('@react-native-async-storage/async-storage/jest'),
+)
+jest.mock('@/components/providers/AuthProvider', () => ({
+  useAuth: jest.fn(),
+}))
+
+function withStatus(status: ReturnType<typeof useAuth>['status']) {
+  jest.mocked(useAuth).mockReturnValue({
+    status,
+    userId: status === 'signedIn' ? 'user-1' : null,
+    signInWithGoogle: jest.fn(),
+    signInWithCognito: jest.fn(),
+    signOut: jest.fn(),
+    continueAsGuest: jest.fn(),
+  })
+}
+
+function makeDeck(id: string, cards: Deck['cards'] = []): Deck {
+  return {
+    id,
+    name: `Deck ${id}`,
+    description: '',
+    cards,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  }
+}
+
+type Stubbed = 'listDecks' | 'getDeck' | 'createDeck' | 'addCard'
+
+/** Stubs a service's methods over `decks`, letting `overrides` replace any. */
+function stubService(
+  service: DeckService,
+  decks: Deck[],
+  overrides: Partial<Record<Stubbed, jest.Mock>> = {},
+) {
+  return {
+    listDecks: jest
+      .spyOn(service, 'listDecks')
+      .mockImplementation(overrides.listDecks ?? (async () => ok(decks))),
+    getDeck: jest.spyOn(service, 'getDeck').mockImplementation(
+      overrides.getDeck ??
+        (async (id: string) => {
+          const deck = decks.find(d => d.id === id)
+          return deck ? ok(deck) : fail(`Deck not found: ${id}`)
+        }),
+    ),
+    createDeck: jest
+      .spyOn(service, 'createDeck')
+      .mockImplementation(overrides.createDeck ?? jest.fn()),
+    addCard: jest
+      .spyOn(service, 'addCard')
+      .mockImplementation(overrides.addCard ?? jest.fn()),
+  }
+}
+
+async function renderProvider() {
+  return renderHook(() => useDeck(), { wrapper: DeckProvider })
+}
+
+describe('DeckProvider', () => {
+  it('uses the backend service for a signed-in user', async () => {
+    withStatus('signedIn')
+    const backend = stubService(backendDeckService, [])
+    const guest = stubService(guestDeckService, [])
+    const { result } = await renderProvider()
+
+    await act(() => result.current.refreshDecks())
+
+    expect(backend.listDecks).toHaveBeenCalled()
+    expect(guest.listDecks).not.toHaveBeenCalled()
+  })
+
+  it('uses the on-device service for a guest', async () => {
+    withStatus('guest')
+    const backend = stubService(backendDeckService, [])
+    const guest = stubService(guestDeckService, [])
+    const { result } = await renderProvider()
+
+    await act(() => result.current.refreshDecks())
+
+    expect(guest.listDecks).toHaveBeenCalled()
+    expect(backend.listDecks).not.toHaveBeenCalled()
+  })
+
+  it('starts over when the user signs in', async () => {
+    withStatus('guest')
+    stubService(guestDeckService, [makeDeck('a')])
+    stubService(backendDeckService, [])
+    const { result, rerender } = await renderProvider()
+    await act(() => result.current.refreshDecks())
+    await act(() => result.current.selectDeck('a'))
+
+    withStatus('signedIn')
+    await rerender({})
+
+    expect(result.current.decks).toBeUndefined()
+    expect(result.current.selectedDeckId).toBeUndefined()
+  })
+
+  it('throws outside a provider', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {})
+    await expect(renderHook(() => useDeck())).rejects.toThrow(
+      'useDeck must be used inside <DeckProvider>',
+    )
+  })
+})
+
+describe('deck cache', () => {
+  beforeEach(() => withStatus('guest'))
+
+  it('caches the deck list and reports a failed load', async () => {
+    const service = stubService(guestDeckService, [makeDeck('a')])
+    const { result } = await renderProvider()
+
+    expect(result.current.decks).toBeUndefined()
+    await act(() => result.current.refreshDecks())
+    expect(result.current.decks).toEqual([makeDeck('a')])
+
+    service.listDecks.mockResolvedValue(fail('Offline'))
+    await act(() => result.current.refreshDecks())
+    expect(result.current.decksError).toBe('Offline')
+    expect(result.current.decks).toEqual([makeDeck('a')])
+  })
+
+  it('selects a cached deck without fetching it', async () => {
+    const service = stubService(guestDeckService, [makeDeck('a')])
+    const { result } = await renderProvider()
+    await act(() => result.current.refreshDecks())
+
+    await act(() => result.current.selectDeck('a'))
+
+    expect(result.current.selectedDeck).toEqual(makeDeck('a'))
+    expect(service.getDeck).not.toHaveBeenCalled()
+  })
+
+  it('fetches a deck that is not cached', async () => {
+    const service = stubService(guestDeckService, [makeDeck('a')])
+    const { result } = await renderProvider()
+
+    await act(() => result.current.selectDeck('a'))
+    await waitFor(() =>
+      expect(result.current.isLoadingSelectedDeck).toBe(false),
+    )
+
+    expect(service.getDeck).toHaveBeenCalledWith('a')
+    expect(result.current.selectedDeck).toEqual(makeDeck('a'))
+  })
+
+  it('reports a deck that cannot be loaded', async () => {
+    stubService(guestDeckService, [])
+    const { result } = await renderProvider()
+
+    await act(() => result.current.selectDeck('missing'))
+
+    await waitFor(() =>
+      expect(result.current.selectedDeckError).toBe('Deck not found: missing'),
+    )
+    expect(result.current.selectedDeck).toBeUndefined()
+  })
+
+  it('adds a card to the selected deck and the cached list', async () => {
+    const card = { id: 'c1', front: 'hablar', back: 'to speak' }
+    const service = stubService(
+      guestDeckService,
+      [makeDeck('a'), makeDeck('b')],
+      {
+        addCard: jest.fn().mockResolvedValue(ok(card)),
+      },
+    )
+    const { result } = await renderProvider()
+    await act(() => result.current.refreshDecks())
+    await act(() => result.current.selectDeck('b'))
+
+    const added = await act(() =>
+      result.current.addCard({ front: 'hablar', back: 'to speak' }),
+    )
+
+    expect(added).toEqual(ok(card))
+    expect(service.addCard).toHaveBeenCalledWith({
+      deckId: 'b',
+      front: 'hablar',
+      back: 'to speak',
+    })
+    expect(result.current.selectedDeck?.cards).toEqual([card])
+    // The changed deck moves to the top, as the service orders them.
+    expect(result.current.decks?.map(d => d.id)).toEqual(['b', 'a'])
+    expect(result.current.decks?.[0].cards).toEqual([card])
+  })
+
+  it('fails to add a card when no deck is selected', async () => {
+    const service = stubService(guestDeckService, [])
+    const { result } = await renderProvider()
+
+    const added = await act(() =>
+      result.current.addCard({ front: 'hablar', back: 'to speak' }),
+    )
+
+    expect(added).toEqual(fail('No deck is selected'))
+    expect(service.addCard).not.toHaveBeenCalled()
+  })
+
+  it('puts a created deck at the top of the cached list', async () => {
+    const created = makeDeck('new')
+    stubService(guestDeckService, [makeDeck('a')], {
+      createDeck: jest.fn().mockResolvedValue(ok(created)),
+    })
+    const { result } = await renderProvider()
+    await act(() => result.current.refreshDecks())
+
+    await act(() => result.current.createDeck({ name: 'Deck new' }))
+
+    expect(result.current.decks?.map(d => d.id)).toEqual(['new', 'a'])
+  })
+})
