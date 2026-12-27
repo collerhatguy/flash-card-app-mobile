@@ -7,6 +7,11 @@ export type CardInput = {
   back: string
 }
 
+export type UpdateCardInput = {
+  front?: string
+  back?: string
+}
+
 export type CreateDeckInput = {
   name: string
   description?: string

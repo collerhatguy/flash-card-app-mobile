@@ -170,6 +170,86 @@ describe('GuestDeckService', () => {
     ).toEqual({ success: false, message: 'Deck not found: nope' })
   })
 
+  it('edits a card in place', async () => {
+    const service = makeService()
+    jest.useFakeTimers({ now: new Date('2026-01-01T00:00:00Z') })
+    const deck = payloadOf(
+      await service.createDeck({
+        name: 'Spanish',
+        cards: [
+          { front: 'hablar', back: 'to speak' },
+          { front: 'comer', back: 'to eat' },
+        ],
+      }),
+    )
+    jest.setSystemTime(new Date('2026-01-02T00:00:00Z'))
+
+    const card = payloadOf(
+      await service.updateCard(deck.id, deck.cards[0].id, {
+        front: ' hablar ',
+        back: ' to talk ',
+      }),
+    )
+    jest.useRealTimers()
+
+    expect(card).toEqual({
+      id: deck.cards[0].id,
+      front: 'hablar',
+      back: 'to talk',
+    })
+    const saved = payloadOf(await service.getDeck(deck.id))
+    expect(saved.cards).toEqual([card, deck.cards[1]])
+    expect(saved.updatedAt).toBe('2026-01-02T00:00:00.000Z')
+  })
+
+  it('changes only the given side of a card', async () => {
+    const service = makeService()
+    const deck = payloadOf(
+      await service.createDeck({
+        name: 'Spanish',
+        cards: [{ front: 'hablar', back: 'to speak' }],
+      }),
+    )
+
+    const card = payloadOf(
+      await service.updateCard(deck.id, deck.cards[0].id, { back: 'to talk' }),
+    )
+
+    expect(card).toMatchObject({ front: 'hablar', back: 'to talk' })
+  })
+
+  it('fails to edit a card to a blank side', async () => {
+    const service = makeService()
+    const deck = payloadOf(
+      await service.createDeck({
+        name: 'Spanish',
+        cards: [{ front: 'hablar', back: 'to speak' }],
+      }),
+    )
+
+    expect(
+      await service.updateCard(deck.id, deck.cards[0].id, { front: ' ' }),
+    ).toEqual({
+      success: false,
+      message: 'A card needs both a front and a back',
+    })
+    expect(payloadOf(await service.getDeck(deck.id))).toEqual(deck)
+  })
+
+  it('fails to edit a missing card or a card in a missing deck', async () => {
+    const service = makeService()
+    const deck = payloadOf(await service.createDeck({ name: 'Spanish' }))
+
+    expect(await service.updateCard(deck.id, 'nope', { front: 'a' })).toEqual({
+      success: false,
+      message: 'Card not found: nope',
+    })
+    expect(await service.updateCard('nope', 'c1', { front: 'a' })).toEqual({
+      success: false,
+      message: 'Deck not found: nope',
+    })
+  })
+
   it('deletes a card from a deck', async () => {
     const service = makeService()
     jest.useFakeTimers({ now: new Date('2026-01-01T00:00:00Z') })
@@ -249,6 +329,9 @@ describe('GuestDeckService', () => {
       expect(
         await service.addCard({ deckId: 'a', front: 'f', back: 'b' }),
       ).toEqual(failure)
+      expect(await service.updateCard('a', 'c', { front: 'f' })).toEqual(
+        failure,
+      )
       expect(await service.deleteCard('a', 'c')).toEqual(failure)
       expect(await service.deleteDeck('a')).toEqual(failure)
     })

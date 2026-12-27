@@ -16,6 +16,10 @@ export default function AppLayout() {
           options={{ title: 'Edit deck', presentation: 'modal' }}
         />
         <Stack.Screen
+          name="edit-card"
+          options={{ title: 'Edit card', presentation: 'modal' }}
+        />
+        <Stack.Screen
           name="new-card"
           options={{ title: 'New card', presentation: 'modal' }}
         />

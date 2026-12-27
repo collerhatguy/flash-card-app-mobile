@@ -2,6 +2,7 @@ import type { Card, Deck } from './deck'
 import type {
   CreateCardInput,
   CreateDeckInput,
+  UpdateCardInput,
   UpdateDeckInput,
 } from './inputs/deck'
 import type { Result } from './result'
@@ -22,6 +23,15 @@ export interface DeckService {
   updateDeck(id: string, input: UpdateDeckInput): Promise<Result<Deck>>
   /** Adds one card to the end of a deck. Fails if the deck does not exist. */
   addCard(input: CreateCardInput): Promise<Result<Card>>
+  /**
+   * Changes a card's sides, leaving it where it is in the deck. Fails if the
+   * deck or card does not exist, or a side would be blank.
+   */
+  updateCard(
+    deckId: string,
+    cardId: string,
+    input: UpdateCardInput,
+  ): Promise<Result<Card>>
   /**
    * Removes one card from a deck. Fails if the deck does not exist; succeeds
    * if the card was already gone.

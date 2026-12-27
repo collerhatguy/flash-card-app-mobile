@@ -9,9 +9,10 @@ import type { Card } from '@/types/deck'
 type Props = {
   deckId: string
   card: Card
+  onEdit: () => void
 }
 
-export function CardListItem({ deckId, card }: Props) {
+export function CardListItem({ deckId, card, onEdit }: Props) {
   const { deleteCard } = useDeck()
   const deleteAsync = useAsync(deleteCard)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
@@ -29,7 +30,18 @@ export function CardListItem({ deckId, card }: Props) {
         </View>
 
         <Pressable
-          style={styles.delete}
+          style={styles.action}
+          onPress={onEdit}
+          accessibilityRole="button"
+          accessibilityLabel={`Edit card ${card.front}`}
+          hitSlop={8}
+          testID="card-edit-button"
+        >
+          <Text style={styles.editText}>Edit</Text>
+        </Pressable>
+
+        <Pressable
+          style={styles.action}
           onPress={() => setConfirmingDelete(true)}
           disabled={deleteAsync.isRunning}
           accessibilityRole="button"
@@ -89,7 +101,8 @@ const styles = StyleSheet.create({
   sides: { flex: 1, gap: 2 },
   front: { fontSize: 15, fontWeight: '500' },
   back: { color: '#555' },
-  delete: { paddingVertical: 4, paddingHorizontal: 8 },
+  action: { paddingVertical: 4, paddingHorizontal: 8 },
+  editText: { color: '#007aff', fontWeight: '600' },
   deleteText: { color: 'crimson', fontWeight: '600' },
   error: { color: 'crimson', fontSize: 13 },
 })

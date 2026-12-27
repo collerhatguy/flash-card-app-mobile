@@ -5,9 +5,7 @@ import { useDeck } from '@/components/providers/DeckProvider'
 import { Toast } from '@/components/ui/Toast'
 import { useAsync } from '@/hooks/useAsync'
 import { FormValidators, useForm } from '@/hooks/useForm'
-import type { CardInput } from '@/types/inputs/deck'
-
-type CardSides = Pick<CardInput, 'front' | 'back'>
+import { cardKey } from '@/utils/cardKey'
 
 type Props = {
   onCreated?: () => void
@@ -18,10 +16,6 @@ type CardFormState = { front: string; back: string }
 const initialState: CardFormState = { front: '', back: '' }
 
 const PLACEHOLDER_COLOR = '#888'
-
-/** Two cards match if their sides do, ignoring case and surrounding spaces. */
-const cardKey = ({ front, back }: CardSides) =>
-  JSON.stringify([front.trim().toLowerCase(), back.trim().toLowerCase()])
 
 /** Adds cards to the deck selected in `DeckProvider`. */
 export function CreateCardForm({ onCreated }: Props) {

@@ -9,6 +9,7 @@ import type {
   CardInput,
   CreateCardInput,
   CreateDeckInput,
+  UpdateCardInput,
   UpdateDeckInput,
 } from '@/types/inputs/deck'
 import type { Result } from '@/types/result'
@@ -21,6 +22,7 @@ const KEY_PREFIX = 'deck:'
 const deckKey = (id: string) => `${KEY_PREFIX}${id}`
 
 const NAME_REQUIRED = 'Deck name is required'
+const SIDES_REQUIRED = 'A card needs both a front and a back'
 const notFound = (id: string) => `Deck not found: ${id}`
 
 function toCards(inputs: CardInput[]): Card[] {
@@ -116,7 +118,7 @@ export class GuestDeckService implements DeckService {
   async addCard(input: CreateCardInput): Promise<Result<Card>> {
     const front = input.front.trim()
     const back = input.back.trim()
-    if (!front || !back) return fail('A card needs both a front and a back')
+    if (!front || !back) return fail(SIDES_REQUIRED)
 
     try {
       const deck = await this.read(input.deckId)
@@ -126,6 +128,37 @@ export class GuestDeckService implements DeckService {
       await this.save({
         ...deck,
         cards: [...deck.cards, card],
+        updatedAt: new Date().toISOString(),
+      })
+      return ok(card)
+    } catch (error) {
+      return failFromError(error, 'Could not save the card')
+    }
+  }
+
+  async updateCard(
+    deckId: string,
+    cardId: string,
+    input: UpdateCardInput,
+  ): Promise<Result<Card>> {
+    const front = input.front?.trim()
+    const back = input.back?.trim()
+    if (front === '' || back === '') return fail(SIDES_REQUIRED)
+
+    try {
+      const deck = await this.read(deckId)
+      if (!deck) return fail(notFound(deckId))
+      const existing = deck.cards.find(card => card.id === cardId)
+      if (!existing) return fail(`Card not found: ${cardId}`)
+
+      const card: Card = {
+        ...existing,
+        front: front ?? existing.front,
+        back: back ?? existing.back,
+      }
+      await this.save({
+        ...deck,
+        cards: deck.cards.map(c => (c.id === cardId ? card : c)),
         updatedAt: new Date().toISOString(),
       })
       return ok(card)

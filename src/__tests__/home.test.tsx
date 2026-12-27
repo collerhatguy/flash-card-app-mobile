@@ -8,6 +8,7 @@ import {
 } from 'expo-router/testing-library'
 
 import AppLayout from '@/app/(app)/_layout'
+import EditCardScreen from '@/app/(app)/edit-card'
 import EditDeckScreen from '@/app/(app)/edit-deck'
 import HomeScreen from '@/app/(app)/index'
 import NewCardScreen from '@/app/(app)/new-card'
@@ -29,6 +30,7 @@ const routes = {
   'new-deck': NewDeckScreen,
   'new-card': NewCardScreen,
   'edit-deck': EditDeckScreen,
+  'edit-card': EditCardScreen,
 }
 
 beforeEach(async () => {
@@ -179,6 +181,36 @@ describe('HomeScreen', () => {
       name: 'French',
       description: 'Nouns',
     })
+  })
+
+  it('edits a card in a deck', async () => {
+    await guestDeckService.createDeck({
+      name: 'Spanish',
+      cards: [
+        { front: 'hablar', back: 'to speak' },
+        { front: 'comer', back: 'to eat' },
+      ],
+    })
+    await renderRouter(routes)
+
+    await fireEvent.press(await screen.findByTestId('deck-toggle-cards-button'))
+    await fireEvent.press(screen.getAllByTestId('card-edit-button')[0])
+    expect(screen).toHavePathname('/edit-card')
+
+    const backInput = await screen.findByTestId('edit-card-back-input')
+    expect(backInput).toHaveDisplayValue('to speak')
+    await fireEvent.changeText(backInput, 'to talk')
+    await fireEvent.press(screen.getByTestId('edit-card-submit-button'))
+
+    await waitFor(() => expect(screen).toHavePathname('/'))
+    expect(screen.getAllByTestId('card-back')[0]).toHaveTextContent('to talk')
+
+    // The change was saved, not just shown.
+    const saved = await guestDeckService.listDecks()
+    expect(saved.success && saved.payload[0].cards).toEqual([
+      expect.objectContaining({ front: 'hablar', back: 'to talk' }),
+      expect.objectContaining({ front: 'comer', back: 'to eat' }),
+    ])
   })
 
   it('deletes a deck', async () => {

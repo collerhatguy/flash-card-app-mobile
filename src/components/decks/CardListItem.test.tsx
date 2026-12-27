@@ -37,15 +37,27 @@ function mockDeleteCard(
 describe('CardListItem', () => {
   it('shows the front and back of the card', async () => {
     mockDeleteCard()
-    await render(<CardListItem deckId="deck-1" card={card} />)
+    await render(<CardListItem deckId="deck-1" card={card} onEdit={jest.fn()} />)
 
     expect(screen.getByTestId('card-front')).toHaveTextContent('hablar')
     expect(screen.getByTestId('card-back')).toHaveTextContent('to speak')
   })
 
+  it('calls onEdit when "Edit" is pressed', async () => {
+    mockDeleteCard()
+    const onEdit = jest.fn()
+    await render(<CardListItem deckId="deck-1" card={card} onEdit={onEdit} />)
+
+    const edit = screen.getByTestId('card-edit-button')
+    expect(edit).toHaveAccessibleName('Edit card hablar')
+    await fireEvent.press(edit)
+
+    expect(onEdit).toHaveBeenCalledTimes(1)
+  })
+
   it('asks for confirmation before deleting', async () => {
     const deleteCard = mockDeleteCard()
-    await render(<CardListItem deckId="deck-1" card={card} />)
+    await render(<CardListItem deckId="deck-1" card={card} onEdit={jest.fn()} />)
 
     expect(deleteButton()).toHaveAccessibleName('Delete card hablar')
     expect(dialog()).not.toBeOnTheScreen()
@@ -58,7 +70,7 @@ describe('CardListItem', () => {
 
   it('deletes once confirmed', async () => {
     const deleteCard = mockDeleteCard()
-    await render(<CardListItem deckId="deck-1" card={card} />)
+    await render(<CardListItem deckId="deck-1" card={card} onEdit={jest.fn()} />)
 
     await deleteAndConfirm()
 
@@ -68,7 +80,7 @@ describe('CardListItem', () => {
 
   it('does not delete when cancelled', async () => {
     const deleteCard = mockDeleteCard()
-    await render(<CardListItem deckId="deck-1" card={card} />)
+    await render(<CardListItem deckId="deck-1" card={card} onEdit={jest.fn()} />)
 
     await fireEvent.press(deleteButton())
     await fireEvent.press(screen.getByTestId('card-delete-cancel'))
@@ -82,7 +94,7 @@ describe('CardListItem', () => {
     mockDeleteCard(
       jest.fn(() => new Promise<Result>(resolve => (finish = resolve))),
     )
-    await render(<CardListItem deckId="deck-1" card={card} />)
+    await render(<CardListItem deckId="deck-1" card={card} onEdit={jest.fn()} />)
 
     await deleteAndConfirm()
 
@@ -95,7 +107,7 @@ describe('CardListItem', () => {
 
   it('shows the message when deleting fails', async () => {
     mockDeleteCard(jest.fn().mockResolvedValue(fail('Storage unavailable')))
-    await render(<CardListItem deckId="deck-1" card={card} />)
+    await render(<CardListItem deckId="deck-1" card={card} onEdit={jest.fn()} />)
 
     await deleteAndConfirm()
 

@@ -44,6 +44,7 @@ type Stubbed =
   | 'createDeck'
   | 'updateDeck'
   | 'addCard'
+  | 'updateCard'
   | 'deleteCard'
   | 'deleteDeck'
 
@@ -73,6 +74,9 @@ function stubService(
     addCard: jest
       .spyOn(service, 'addCard')
       .mockImplementation(overrides.addCard ?? jest.fn()),
+    updateCard: jest
+      .spyOn(service, 'updateCard')
+      .mockImplementation(overrides.updateCard ?? jest.fn()),
     deleteCard: jest
       .spyOn(service, 'deleteCard')
       .mockImplementation(overrides.deleteCard ?? jest.fn()),
@@ -279,6 +283,49 @@ describe('deck cache', () => {
 
     expect(updated).toEqual(fail('Storage unavailable'))
     expect(result.current.decks).toEqual([makeDeck('a')])
+  })
+
+  it('updates an edited card in the cache and the selection', async () => {
+    const first = { id: 'c1', front: 'hablar', back: 'to speak' }
+    const second = { id: 'c2', front: 'comer', back: 'to eat' }
+    const edited = { ...first, back: 'to talk' }
+    const service = stubService(
+      guestDeckService,
+      [makeDeck('a'), makeDeck('b', [first, second])],
+      { updateCard: jest.fn().mockResolvedValue(ok(edited)) },
+    )
+    const { result } = await renderProvider()
+    await act(() => result.current.refreshDecks())
+    await act(() => result.current.selectDeck('b'))
+
+    const updated = await act(() =>
+      result.current.updateCard('b', 'c1', { back: 'to talk' }),
+    )
+
+    expect(updated).toEqual(ok(edited))
+    expect(service.updateCard).toHaveBeenCalledWith('b', 'c1', {
+      back: 'to talk',
+    })
+    // The card stays in its place; the changed deck moves to the top.
+    expect(result.current.selectedDeck?.cards).toEqual([edited, second])
+    expect(result.current.decks?.map(d => d.id)).toEqual(['b', 'a'])
+    expect(result.current.decks?.[0].cards).toEqual([edited, second])
+  })
+
+  it('keeps the cache when updating a card fails', async () => {
+    const card = { id: 'c1', front: 'hablar', back: 'to speak' }
+    stubService(guestDeckService, [makeDeck('a', [card])], {
+      updateCard: jest.fn().mockResolvedValue(fail('Storage unavailable')),
+    })
+    const { result } = await renderProvider()
+    await act(() => result.current.refreshDecks())
+
+    const updated = await act(() =>
+      result.current.updateCard('a', 'c1', { back: 'to talk' }),
+    )
+
+    expect(updated).toEqual(fail('Storage unavailable'))
+    expect(result.current.decks?.[0].cards).toEqual([card])
   })
 
   it('deletes a card from a deck in the cache, leaving the deck in place', async () => {

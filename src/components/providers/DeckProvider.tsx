@@ -16,6 +16,7 @@ import type { Card, Deck } from '@/types/deck'
 import type {
   CardInput,
   CreateDeckInput,
+  UpdateCardInput,
   UpdateDeckInput,
 } from '@/types/inputs/deck'
 import type { Result } from '@/types/result'
@@ -44,6 +45,7 @@ type DeckAction =
   | { type: 'deckSelected'; id: string | undefined }
   | { type: 'selectedDeckFailed'; id: string; message: string }
   | { type: 'cardAdded'; deckId: string; card: Card }
+  | { type: 'cardUpdated'; deckId: string; card: Card }
   | { type: 'cardDeleted'; deckId: string; cardId: string }
   | { type: 'deckDeleted'; id: string }
 
@@ -123,6 +125,26 @@ function deckReducer(state: DeckState, action: DeckAction): DeckState {
       }
     }
 
+    case 'cardUpdated': {
+      const withCard = (deck: Deck): Deck => ({
+        ...deck,
+        cards: deck.cards.map(card =>
+          card.id === action.card.id ? action.card : card,
+        ),
+        updatedAt: new Date().toISOString(),
+      })
+      const cached = state.decks?.find(d => d.id === action.deckId)
+      const selected = state.selectedDeck
+      return {
+        ...state,
+        // Edited on its own screen, so moving it to the top can't make the
+        // list jump under the user's finger.
+        decks: cached ? upsertDeck(state.decks, withCard(cached)) : state.decks,
+        selectedDeck:
+          selected?.id === action.deckId ? withCard(selected) : selected,
+      }
+    }
+
     case 'deckDeleted': {
       const decks = state.decks?.filter(deck => deck.id !== action.id)
       if (action.id !== state.selectedDeckId) return { ...state, decks }
@@ -162,6 +184,12 @@ type DeckContextValue = DeckState & {
   selectDeck: (id: string | undefined) => void
   /** Adds a card to the selected deck and updates the cache. */
   addCard: (input: CardInput) => Promise<Result<Card>>
+  /** Changes a card's sides in a deck, which need not be the selected one. */
+  updateCard: (
+    deckId: string,
+    cardId: string,
+    input: UpdateCardInput,
+  ) => Promise<Result<Card>>
   /** Removes a card from a deck, which need not be the selected one. */
   deleteCard: (deckId: string, cardId: string) => Promise<Result>
   /** Deletes a deck and its cards, and unselects it if it was selected. */
@@ -269,6 +297,17 @@ export function DeckProvider({ children }: { children: ReactNode }) {
     [deckService],
   )
 
+  const updateCard = useCallback(
+    async (deckId: string, cardId: string, input: UpdateCardInput) => {
+      const result = await deckService.updateCard(deckId, cardId, input)
+      if (result.success && deckServiceRef.current === deckService) {
+        dispatch({ type: 'cardUpdated', deckId, card: result.payload })
+      }
+      return result
+    },
+    [deckService],
+  )
+
   const deleteCard = useCallback(
     async (deckId: string, cardId: string): Promise<Result> => {
       const result = await deckService.deleteCard(deckId, cardId)
@@ -300,6 +339,7 @@ export function DeckProvider({ children }: { children: ReactNode }) {
         updateDeck,
         selectDeck,
         addCard,
+        updateCard,
         deleteCard,
         deleteDeck,
       }}

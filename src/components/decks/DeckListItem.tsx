@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useDeck } from '@/components/providers/DeckProvider'
 import { Dialog } from '@/components/ui/Dialog'
 import { useAsync } from '@/hooks/useAsync'
-import type { Deck } from '@/types/deck'
+import type { Card, Deck } from '@/types/deck'
 
 import { CardListItem } from './CardListItem'
 
@@ -12,9 +12,15 @@ type Props = {
   deck: Deck
   onAddCard: () => void
   onEdit: () => void
+  onEditCard: (card: Card) => void
 }
 
-export function DeckListItem({ deck, onAddCard, onEdit }: Props) {
+export function DeckListItem({
+  deck,
+  onAddCard,
+  onEdit,
+  onEditCard,
+}: Props) {
   const [expanded, setExpanded] = useState(false)
   const { deleteDeck } = useDeck()
   const deleteAsync = useAsync(deleteDeck)
@@ -129,7 +135,12 @@ export function DeckListItem({ deck, onAddCard, onEdit }: Props) {
           // Nested inside the home screen's list, so Android needs nestedScrollEnabled.
           <ScrollView style={styles.cards} nestedScrollEnabled>
             {deck.cards.map(card => (
-              <CardListItem key={card.id} deckId={deck.id} card={card} />
+              <CardListItem
+                key={card.id}
+                deckId={deck.id}
+                card={card}
+                onEdit={() => onEditCard(card)}
+              />
             ))}
           </ScrollView>
         ))}

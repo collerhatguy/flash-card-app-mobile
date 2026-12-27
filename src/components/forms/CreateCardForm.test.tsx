@@ -49,6 +49,7 @@ function mockDeck(deck: Deck | undefined, overrides: Partial<DeckContext> = {}) 
     createDeck: jest.fn(),
     selectDeck: jest.fn(),
     addCard,
+    updateCard: jest.fn(),
     deleteCard: jest.fn(),
     updateDeck: jest.fn(),
     deleteDeck: jest.fn(),
