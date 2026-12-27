@@ -13,6 +13,7 @@ import EditDeckScreen from '@/app/(app)/edit-deck'
 import HomeScreen from '@/app/(app)/index'
 import NewCardScreen from '@/app/(app)/new-card'
 import NewDeckScreen from '@/app/(app)/new-deck'
+import PracticeScreen from '@/app/(app)/practice'
 import { useAuth } from '@/components/providers/AuthProvider'
 import { guestDeckService } from '@/services/guestDeckService'
 import { fail } from '@/utils/result'
@@ -31,6 +32,7 @@ const routes = {
   'new-card': NewCardScreen,
   'edit-deck': EditDeckScreen,
   'edit-card': EditCardScreen,
+  practice: PracticeScreen,
 }
 
 beforeEach(async () => {
@@ -211,6 +213,34 @@ describe('HomeScreen', () => {
       expect.objectContaining({ front: 'hablar', back: 'to talk' }),
       expect.objectContaining({ front: 'comer', back: 'to eat' }),
     ])
+  })
+
+  it('practises a deck, front first and then the back', async () => {
+    await guestDeckService.createDeck({
+      name: 'Spanish',
+      cards: [
+        { front: 'hablar', back: 'to speak' },
+        { front: 'comer', back: 'to eat' },
+      ],
+    })
+    await renderRouter(routes)
+
+    await fireEvent.press(await screen.findByTestId('deck-practice-button'))
+    expect(screen).toHavePathname('/practice')
+
+    const cardText = await screen.findByTestId('practice-card-text')
+    expect(cardText).toHaveTextContent('hablar')
+    await fireEvent.press(screen.getByTestId('practice-card'))
+    expect(screen.getByTestId('practice-card-text')).toHaveTextContent(
+      'to speak',
+    )
+
+    await fireEvent.press(screen.getByTestId('practice-next-button'))
+    expect(screen.getByTestId('practice-card-text')).toHaveTextContent('comer')
+    await fireEvent.press(screen.getByTestId('practice-next-button'))
+    await fireEvent.press(screen.getByTestId('practice-done-button'))
+
+    await waitFor(() => expect(screen).toHavePathname('/'))
   })
 
   it('deletes a deck', async () => {

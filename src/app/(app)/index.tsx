@@ -66,6 +66,12 @@ export default function Index() {
                   params: { deckId: item.id },
                 })
               }
+              onPractice={() =>
+                router.push({
+                  pathname: '/practice',
+                  params: { deckId: item.id },
+                })
+              }
               onEdit={() =>
                 router.push({
                   pathname: '/edit-deck',

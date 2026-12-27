@@ -7,6 +7,7 @@ export default function AppLayout() {
     <DeckProvider>
       <Stack>
         <Stack.Screen name="index" options={{ title: 'Decks' }} />
+        <Stack.Screen name="practice" options={{ title: 'Practice' }} />
         <Stack.Screen
           name="new-deck"
           options={{ title: 'New deck', presentation: 'modal' }}

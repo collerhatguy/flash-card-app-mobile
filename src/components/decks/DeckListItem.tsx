@@ -12,6 +12,7 @@ import { CardListItem } from './CardListItem'
 type Props = {
   deck: Deck
   onAddCard: () => void
+  onPractice: () => void
   onEdit: () => void
   onEditCard: (card: Card) => void
 }
@@ -19,6 +20,7 @@ type Props = {
 export function DeckListItem({
   deck,
   onAddCard,
+  onPractice,
   onEdit,
   onEditCard,
 }: Props) {
@@ -44,6 +46,18 @@ export function DeckListItem({
       </Text>
 
       <View style={styles.actions}>
+        <Pressable
+          style={styles.action}
+          onPress={onPractice}
+          accessibilityRole="button"
+          accessibilityLabel={`Practice ${deck.name}`}
+          testID="deck-practice-button"
+        >
+          <Text style={[buttonStyles.actionText, styles.actionText]}>
+            Practice
+          </Text>
+        </Pressable>
+
         <Pressable
           style={styles.action}
           onPress={onAddCard}
@@ -160,7 +174,12 @@ const styles = StyleSheet.create({
   name: { fontSize: 18, fontWeight: '600' },
   description: { color: colors.textSecondary },
   count: { color: colors.textMuted, fontSize: 13 },
-  actions: { flexDirection: 'row', gap: 16, marginTop: 8 },
+  actions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 16,
+    marginTop: 8,
+  },
   action: { paddingVertical: 6 },
   actionText: { fontSize: 15 },
   // Kept apart from the other actions so it is harder to hit by mistake.
