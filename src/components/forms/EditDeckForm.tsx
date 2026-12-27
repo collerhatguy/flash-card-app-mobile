@@ -1,6 +1,11 @@
 import { useState } from 'react'
-import { Button, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Button, Text, TextInput, View } from 'react-native'
 
+import {
+  formStyles,
+  PLACEHOLDER_COLOR,
+  textStyles,
+} from '@/constants/styles'
 import { useAsync } from '@/hooks/useAsync'
 import { FormValidators, useForm } from '@/hooks/useForm'
 import type { Deck } from '@/types/deck'
@@ -14,8 +19,6 @@ type Props = {
 }
 
 type DeckFormState = { name: string; description: string }
-
-const PLACEHOLDER_COLOR = '#888'
 
 const validators: FormValidators<DeckFormState> = {
   name: ({ name }) => (name.trim() ? undefined : 'Deck name is required'),
@@ -51,10 +54,10 @@ export function EditDeckForm({ deck, onSubmit, onSaved }: Props) {
   }
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.label}>Name</Text>
+    <View style={formStyles.container}>
+      <Text style={formStyles.label}>Name</Text>
       <TextInput
-        style={styles.input}
+        style={formStyles.input}
         value={values.name}
         onChangeText={handleChange('name')}
         placeholder="e.g. Spanish verbs"
@@ -64,14 +67,14 @@ export function EditDeckForm({ deck, onSubmit, onSaved }: Props) {
         editable={!submitAsync.isRunning}
       />
       {showErrors && errors.name && (
-        <Text style={styles.error} testID="edit-deck-name-error">
+        <Text style={textStyles.error} testID="edit-deck-name-error">
           {errors.name}
         </Text>
       )}
 
-      <Text style={styles.label}>Description</Text>
+      <Text style={formStyles.label}>Description</Text>
       <TextInput
-        style={[styles.input, styles.multiline]}
+        style={[formStyles.input, formStyles.multiline]}
         value={values.description}
         onChangeText={handleChange('description')}
         placeholder="Optional"
@@ -83,7 +86,7 @@ export function EditDeckForm({ deck, onSubmit, onSaved }: Props) {
       />
 
       {submitAsync.error && (
-        <Text style={styles.error} testID="edit-deck-form-error">
+        <Text style={textStyles.error} testID="edit-deck-form-error">
           {submitAsync.error}
         </Text>
       )}
@@ -97,19 +100,3 @@ export function EditDeckForm({ deck, onSubmit, onSaved }: Props) {
     </View>
   )
 }
-
-const styles = StyleSheet.create({
-  container: { padding: 24, gap: 12 },
-  label: { fontSize: 16, fontWeight: '600' },
-  input: {
-    borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 16,
-    color: '#000',
-  },
-  multiline: { minHeight: 80, textAlignVertical: 'top' },
-  error: { color: 'crimson' },
-})

@@ -3,6 +3,11 @@ import { Button, StyleSheet, Text, TextInput, View } from 'react-native'
 
 import { useDeck } from '@/components/providers/DeckProvider'
 import { Toast } from '@/components/ui/Toast'
+import {
+  formStyles,
+  PLACEHOLDER_COLOR,
+  textStyles,
+} from '@/constants/styles'
 import { useAsync } from '@/hooks/useAsync'
 import { FormValidators, useForm } from '@/hooks/useForm'
 import { cardKey } from '@/utils/cardKey'
@@ -14,8 +19,6 @@ type Props = {
 type CardFormState = { front: string; back: string }
 
 const initialState: CardFormState = { front: '', back: '' }
-
-const PLACEHOLDER_COLOR = '#888'
 
 /** Adds cards to the deck selected in `DeckProvider`. */
 export function CreateCardForm({ onCreated }: Props) {
@@ -61,10 +64,10 @@ export function CreateCardForm({ onCreated }: Props) {
 
   return (
     <View style={styles.screen}>
-      <View style={styles.container}>
-        <Text style={styles.label}>Front</Text>
+      <View style={formStyles.container}>
+        <Text style={formStyles.label}>Front</Text>
         <TextInput
-          style={[styles.input, styles.multiline]}
+          style={[formStyles.input, formStyles.multiline]}
           value={values.front}
           onChangeText={handleChange('front')}
           placeholder="Question or term"
@@ -75,14 +78,14 @@ export function CreateCardForm({ onCreated }: Props) {
           editable={!submitAsync.isRunning}
         />
         {showErrors && errors.front && (
-          <Text style={styles.error} testID="card-front-error">
+          <Text style={textStyles.error} testID="card-front-error">
             {errors.front}
           </Text>
         )}
 
-        <Text style={styles.label}>Back</Text>
+        <Text style={formStyles.label}>Back</Text>
         <TextInput
-          style={[styles.input, styles.multiline]}
+          style={[formStyles.input, formStyles.multiline]}
           value={values.back}
           onChangeText={handleChange('back')}
           placeholder="Answer or definition"
@@ -93,13 +96,13 @@ export function CreateCardForm({ onCreated }: Props) {
           editable={!submitAsync.isRunning}
         />
         {showErrors && errors.back && (
-          <Text style={styles.error} testID="card-back-error">
+          <Text style={textStyles.error} testID="card-back-error">
             {errors.back}
           </Text>
         )}
 
         {(submitAsync.error ?? selectedDeckError) && (
-          <Text style={styles.error} testID="card-form-error">
+          <Text style={textStyles.error} testID="card-form-error">
             {submitAsync.error ?? selectedDeckError}
           </Text>
         )}
@@ -125,17 +128,4 @@ export function CreateCardForm({ onCreated }: Props) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  container: { padding: 24, gap: 12 },
-  label: { fontSize: 16, fontWeight: '600' },
-  input: {
-    borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 16,
-    color: '#000',
-  },
-  multiline: { minHeight: 80, textAlignVertical: 'top' },
-  error: { color: 'crimson' },
 })

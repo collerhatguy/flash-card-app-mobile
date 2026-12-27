@@ -1,9 +1,10 @@
 import { useLocalSearchParams } from 'expo-router'
 import { useEffect } from 'react'
-import { StyleSheet, Text } from 'react-native'
+import { Text } from 'react-native'
 
 import { CreateCardForm } from '@/components/forms/CreateCardForm'
 import { useDeck } from '@/components/providers/DeckProvider'
+import { textStyles } from '@/constants/styles'
 
 export default function NewCardScreen() {
   const { deckId } = useLocalSearchParams<{ deckId?: string }>()
@@ -14,12 +15,8 @@ export default function NewCardScreen() {
   }, [deckId, selectDeck])
 
   if (!deckId) {
-    return <Text style={styles.error}>No deck was chosen for this card.</Text>
+    return <Text style={textStyles.screenError}>No deck was chosen for this card.</Text>
   }
 
   return <CreateCardForm />
 }
-
-const styles = StyleSheet.create({
-  error: { color: 'crimson', padding: 24 },
-})

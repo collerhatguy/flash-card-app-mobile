@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 
 import { useDeck } from '@/components/providers/DeckProvider'
 import { Dialog } from '@/components/ui/Dialog'
+import { buttonStyles, colors, textStyles } from '@/constants/styles'
 import { useAsync } from '@/hooks/useAsync'
 import type { Card, Deck } from '@/types/deck'
 
@@ -50,7 +51,7 @@ export function DeckListItem({
           accessibilityLabel={`Add card to ${deck.name}`}
           testID="deck-add-card-button"
         >
-          <Text style={styles.actionText}>Add card</Text>
+          <Text style={[buttonStyles.actionText, styles.actionText]}>Add card</Text>
         </Pressable>
 
         <Pressable
@@ -60,7 +61,7 @@ export function DeckListItem({
           accessibilityLabel={`Edit deck ${deck.name}`}
           testID="deck-edit-button"
         >
-          <Text style={styles.actionText}>Edit</Text>
+          <Text style={[buttonStyles.actionText, styles.actionText]}>Edit</Text>
         </Pressable>
 
         <Pressable
@@ -71,7 +72,7 @@ export function DeckListItem({
           accessibilityState={{ expanded }}
           testID="deck-toggle-cards-button"
         >
-          <Text style={styles.actionText}>
+          <Text style={[buttonStyles.actionText, styles.actionText]}>
             {expanded ? 'Hide cards ▲' : 'Show cards ▼'}
           </Text>
         </Pressable>
@@ -85,14 +86,14 @@ export function DeckListItem({
           accessibilityState={{ disabled: deleteAsync.isRunning }}
           testID="deck-delete-button"
         >
-          <Text style={styles.deleteText}>
+          <Text style={[buttonStyles.destructiveText, styles.actionText]}>
             {deleteAsync.isRunning ? 'Deleting…' : 'Delete deck'}
           </Text>
         </Pressable>
       </View>
 
       {deleteAsync.error && (
-        <Text style={styles.error} testID="deck-delete-error">
+        <Text style={textStyles.errorSmall} testID="deck-delete-error">
           {deleteAsync.error}
         </Text>
       )}
@@ -152,20 +153,18 @@ const styles = StyleSheet.create({
   container: {
     padding: 16,
     borderWidth: 1,
-    borderColor: '#ddd',
+    borderColor: colors.divider,
     borderRadius: 8,
     gap: 4,
   },
   name: { fontSize: 18, fontWeight: '600' },
-  description: { color: '#444' },
-  count: { color: '#666', fontSize: 13 },
+  description: { color: colors.textSecondary },
+  count: { color: colors.textMuted, fontSize: 13 },
   actions: { flexDirection: 'row', gap: 16, marginTop: 8 },
   action: { paddingVertical: 6 },
-  actionText: { color: '#007aff', fontSize: 15, fontWeight: '600' },
+  actionText: { fontSize: 15 },
   // Kept apart from the other actions so it is harder to hit by mistake.
   deleteAction: { marginLeft: 'auto' },
-  deleteText: { color: 'crimson', fontSize: 15, fontWeight: '600' },
-  error: { color: 'crimson', fontSize: 13 },
   cards: { maxHeight: 240, marginTop: 4 },
-  noCards: { color: '#666', marginTop: 4 },
+  noCards: { color: colors.textMuted, marginTop: 4 },
 })

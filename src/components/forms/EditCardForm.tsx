@@ -1,6 +1,11 @@
 import { useMemo, useState } from 'react'
-import { Button, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Button, Text, TextInput, View } from 'react-native'
 
+import {
+  formStyles,
+  PLACEHOLDER_COLOR,
+  textStyles,
+} from '@/constants/styles'
 import { useAsync } from '@/hooks/useAsync'
 import { FormValidators, useForm } from '@/hooks/useForm'
 import type { Card, Deck } from '@/types/deck'
@@ -16,8 +21,6 @@ type Props = {
 }
 
 type CardFormState = { front: string; back: string }
-
-const PLACEHOLDER_COLOR = '#888'
 
 export function EditCardForm({ deck, card, onSubmit, onSaved }: Props) {
   const validators = useMemo<FormValidators<CardFormState>>(() => {
@@ -62,10 +65,10 @@ export function EditCardForm({ deck, card, onSubmit, onSaved }: Props) {
   }
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.label}>Front</Text>
+    <View style={formStyles.container}>
+      <Text style={formStyles.label}>Front</Text>
       <TextInput
-        style={[styles.input, styles.multiline]}
+        style={[formStyles.input, formStyles.multiline]}
         value={values.front}
         onChangeText={handleChange('front')}
         placeholder="Question or term"
@@ -76,14 +79,14 @@ export function EditCardForm({ deck, card, onSubmit, onSaved }: Props) {
         editable={!submitAsync.isRunning}
       />
       {showErrors && errors.front && (
-        <Text style={styles.error} testID="edit-card-front-error">
+        <Text style={textStyles.error} testID="edit-card-front-error">
           {errors.front}
         </Text>
       )}
 
-      <Text style={styles.label}>Back</Text>
+      <Text style={formStyles.label}>Back</Text>
       <TextInput
-        style={[styles.input, styles.multiline]}
+        style={[formStyles.input, formStyles.multiline]}
         value={values.back}
         onChangeText={handleChange('back')}
         placeholder="Answer or definition"
@@ -94,13 +97,13 @@ export function EditCardForm({ deck, card, onSubmit, onSaved }: Props) {
         editable={!submitAsync.isRunning}
       />
       {showErrors && errors.back && (
-        <Text style={styles.error} testID="edit-card-back-error">
+        <Text style={textStyles.error} testID="edit-card-back-error">
           {errors.back}
         </Text>
       )}
 
       {submitAsync.error && (
-        <Text style={styles.error} testID="edit-card-form-error">
+        <Text style={textStyles.error} testID="edit-card-form-error">
           {submitAsync.error}
         </Text>
       )}
@@ -114,19 +117,3 @@ export function EditCardForm({ deck, card, onSubmit, onSaved }: Props) {
     </View>
   )
 }
-
-const styles = StyleSheet.create({
-  container: { padding: 24, gap: 12 },
-  label: { fontSize: 16, fontWeight: '600' },
-  input: {
-    borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 16,
-    color: '#000',
-  },
-  multiline: { minHeight: 80, textAlignVertical: 'top' },
-  error: { color: 'crimson' },
-})

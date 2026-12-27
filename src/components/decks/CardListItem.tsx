@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 
 import { useDeck } from '@/components/providers/DeckProvider'
 import { Dialog } from '@/components/ui/Dialog'
+import { buttonStyles, colors, textStyles } from '@/constants/styles'
 import { useAsync } from '@/hooks/useAsync'
 import type { Card } from '@/types/deck'
 
@@ -37,7 +38,7 @@ export function CardListItem({ deckId, card, onEdit }: Props) {
           hitSlop={8}
           testID="card-edit-button"
         >
-          <Text style={styles.editText}>Edit</Text>
+          <Text style={buttonStyles.actionText}>Edit</Text>
         </Pressable>
 
         <Pressable
@@ -50,14 +51,14 @@ export function CardListItem({ deckId, card, onEdit }: Props) {
           hitSlop={8}
           testID="card-delete-button"
         >
-          <Text style={styles.deleteText}>
+          <Text style={buttonStyles.destructiveText}>
             {deleteAsync.isRunning ? 'Deleting…' : 'Delete'}
           </Text>
         </Pressable>
       </View>
 
       {deleteAsync.error && (
-        <Text style={styles.error} testID="card-delete-error">
+        <Text style={textStyles.errorSmall} testID="card-delete-error">
           {deleteAsync.error}
         </Text>
       )}
@@ -94,7 +95,7 @@ const styles = StyleSheet.create({
   container: {
     paddingVertical: 8,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: '#ddd',
+    borderTopColor: colors.divider,
     gap: 4,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
@@ -102,7 +103,4 @@ const styles = StyleSheet.create({
   front: { fontSize: 15, fontWeight: '500' },
   back: { color: '#555' },
   action: { paddingVertical: 4, paddingHorizontal: 8 },
-  editText: { color: '#007aff', fontWeight: '600' },
-  deleteText: { color: 'crimson', fontWeight: '600' },
-  error: { color: 'crimson', fontSize: 13 },
 })

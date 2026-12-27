@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Animated, StyleSheet, Text } from 'react-native'
 
+import { colors } from '@/constants/styles'
+
 type Props = {
   message?: string
   onHide: () => void
@@ -65,7 +67,7 @@ const styles = StyleSheet.create({
     left: 24,
     right: 24,
     bottom: 32,
-    backgroundColor: '#1e7e34',
+    backgroundColor: colors.success,
     borderRadius: 8,
     paddingHorizontal: 16,
     paddingVertical: 12,

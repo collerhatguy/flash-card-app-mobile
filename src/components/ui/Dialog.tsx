@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native'
 
+import { colors } from '@/constants/styles'
+
 export type DialogAction = {
   label: string
   onPress: () => void
@@ -97,8 +99,8 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 4 },
   },
-  title: { fontSize: 18, fontWeight: '600', color: '#000' },
-  message: { fontSize: 15, color: '#444' },
+  title: { fontSize: 18, fontWeight: '600', color: colors.text },
+  message: { fontSize: 15, color: colors.textSecondary },
   actions: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
@@ -106,7 +108,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   action: { paddingVertical: 8, paddingHorizontal: 12 },
-  actionText: { fontSize: 16, fontWeight: '600', color: '#007aff' },
+  actionText: { fontSize: 16, fontWeight: '600', color: colors.primary },
   cancelText: { color: '#555', fontWeight: '500' },
-  destructiveText: { color: 'crimson' },
+  destructiveText: { color: colors.danger },
 })

@@ -1,9 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect } from 'react'
-import { ActivityIndicator, StyleSheet, Text } from 'react-native'
+import { ActivityIndicator, Text } from 'react-native'
 
 import { EditCardForm } from '@/components/forms/EditCardForm'
 import { useDeck } from '@/components/providers/DeckProvider'
+import { layoutStyles, textStyles } from '@/constants/styles'
 
 export default function EditCardScreen() {
   const { deckId, cardId } = useLocalSearchParams<{
@@ -23,26 +24,28 @@ export default function EditCardScreen() {
   }, [deckId, selectDeck])
 
   if (!deckId || !cardId) {
-    return <Text style={styles.error}>No card was chosen to edit.</Text>
+    return (
+      <Text style={textStyles.screenError}>No card was chosen to edit.</Text>
+    )
   }
 
   // Until the effect runs, the selection may still be a deck opened earlier.
   const isThisDeck = selectedDeckId === deckId
   if (isThisDeck && selectedDeckError) {
     return (
-      <Text style={styles.error} testID="edit-card-load-error">
+      <Text style={textStyles.screenError} testID="edit-card-load-error">
         {selectedDeckError}
       </Text>
     )
   }
   if (!isThisDeck || !selectedDeck) {
-    return <ActivityIndicator style={styles.loading} />
+    return <ActivityIndicator style={layoutStyles.loading} />
   }
 
   const card = selectedDeck.cards.find(c => c.id === cardId)
   if (!card) {
     return (
-      <Text style={styles.error} testID="edit-card-load-error">
+      <Text style={textStyles.screenError} testID="edit-card-load-error">
         This card no longer exists.
       </Text>
     )
@@ -59,8 +62,3 @@ export default function EditCardScreen() {
     />
   )
 }
-
-const styles = StyleSheet.create({
-  error: { color: 'crimson', padding: 24 },
-  loading: { marginTop: 24 },
-})

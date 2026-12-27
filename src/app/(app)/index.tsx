@@ -11,6 +11,12 @@ import {
 
 import { DeckListItem } from '@/components/decks/DeckListItem'
 import { useDeck } from '@/components/providers/DeckProvider'
+import {
+  buttonStyles,
+  colors,
+  layoutStyles,
+  textStyles,
+} from '@/constants/styles'
 
 export default function Index() {
   const { decks, decksError: error, refreshDecks } = useDeck()
@@ -26,19 +32,19 @@ export default function Index() {
   return (
     <View style={styles.container}>
       <Link href="/new-deck" asChild>
-        <Pressable style={styles.button} testID="new-deck-button">
-          <Text style={styles.buttonText}>New deck</Text>
+        <Pressable style={buttonStyles.primary} testID="new-deck-button">
+          <Text style={buttonStyles.primaryText}>New deck</Text>
         </Pressable>
       </Link>
 
       {error && (
-        <Text style={styles.error} testID="decks-error">
+        <Text style={textStyles.error} testID="decks-error">
           {error}
         </Text>
       )}
 
       {!decks && !error ? (
-        <ActivityIndicator style={styles.loading} />
+        <ActivityIndicator style={layoutStyles.loading} />
       ) : (
         <FlatList
           data={decks ?? []}
@@ -82,16 +88,6 @@ export default function Index() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, padding: 24, gap: 16 },
-  button: {
-    alignSelf: 'flex-start',
-    backgroundColor: '#007aff',
-    borderRadius: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  buttonText: { color: 'white', fontSize: 16, fontWeight: '600' },
-  loading: { marginTop: 24 },
   list: { gap: 12 },
-  empty: { color: '#666', fontSize: 16 },
-  error: { color: 'crimson' },
+  empty: { color: colors.textMuted, fontSize: 16 },
 })
