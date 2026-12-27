@@ -60,6 +60,12 @@ export default function Index() {
                   params: { deckId: item.id },
                 })
               }
+              onEdit={() =>
+                router.push({
+                  pathname: '/edit-deck',
+                  params: { deckId: item.id },
+                })
+              }
             />
           )}
         />

@@ -11,9 +11,10 @@ import { CardListItem } from './CardListItem'
 type Props = {
   deck: Deck
   onAddCard: () => void
+  onEdit: () => void
 }
 
-export function DeckListItem({ deck, onAddCard }: Props) {
+export function DeckListItem({ deck, onAddCard, onEdit }: Props) {
   const [expanded, setExpanded] = useState(false)
   const { deleteDeck } = useDeck()
   const deleteAsync = useAsync(deleteDeck)
@@ -44,6 +45,16 @@ export function DeckListItem({ deck, onAddCard }: Props) {
           testID="deck-add-card-button"
         >
           <Text style={styles.actionText}>Add card</Text>
+        </Pressable>
+
+        <Pressable
+          style={styles.action}
+          onPress={onEdit}
+          accessibilityRole="button"
+          accessibilityLabel={`Edit deck ${deck.name}`}
+          testID="deck-edit-button"
+        >
+          <Text style={styles.actionText}>Edit</Text>
         </Pressable>
 
         <Pressable

@@ -13,7 +13,11 @@ import { useAuth } from '@/components/providers/AuthProvider'
 import { backendDeckService } from '@/services/backendDeckService'
 import { guestDeckService } from '@/services/guestDeckService'
 import type { Card, Deck } from '@/types/deck'
-import type { CardInput, CreateDeckInput } from '@/types/inputs/deck'
+import type {
+  CardInput,
+  CreateDeckInput,
+  UpdateDeckInput,
+} from '@/types/inputs/deck'
 import type { Result } from '@/types/result'
 import { fail, ok } from '@/utils/result'
 
@@ -152,6 +156,8 @@ type DeckContextValue = DeckState & {
   refreshDecks: () => Promise<Result<Deck[]>>
   /** Creates a deck and adds it to the cache. */
   createDeck: (input: CreateDeckInput) => Promise<Result<Deck>>
+  /** Changes a deck's name or description and updates the cache. */
+  updateDeck: (id: string, input: UpdateDeckInput) => Promise<Result<Deck>>
   /** Makes a deck the current one, using the cached copy when there is one. */
   selectDeck: (id: string | undefined) => void
   /** Adds a card to the selected deck and updates the cache. */
@@ -211,6 +217,17 @@ export function DeckProvider({ children }: { children: ReactNode }) {
   const createDeck = useCallback(
     async (input: CreateDeckInput) => {
       const result = await deckService.createDeck(input)
+      if (result.success && deckServiceRef.current === deckService) {
+        dispatch({ type: 'deckSaved', deck: result.payload })
+      }
+      return result
+    },
+    [deckService],
+  )
+
+  const updateDeck = useCallback(
+    async (id: string, input: UpdateDeckInput) => {
+      const result = await deckService.updateDeck(id, input)
       if (result.success && deckServiceRef.current === deckService) {
         dispatch({ type: 'deckSaved', deck: result.payload })
       }
@@ -280,6 +297,7 @@ export function DeckProvider({ children }: { children: ReactNode }) {
         ...state,
         refreshDecks,
         createDeck,
+        updateDeck,
         selectDeck,
         addCard,
         deleteCard,

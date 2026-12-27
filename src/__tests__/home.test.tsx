@@ -8,6 +8,7 @@ import {
 } from 'expo-router/testing-library'
 
 import AppLayout from '@/app/(app)/_layout'
+import EditDeckScreen from '@/app/(app)/edit-deck'
 import HomeScreen from '@/app/(app)/index'
 import NewCardScreen from '@/app/(app)/new-card'
 import NewDeckScreen from '@/app/(app)/new-deck'
@@ -27,6 +28,7 @@ const routes = {
   index: HomeScreen,
   'new-deck': NewDeckScreen,
   'new-card': NewCardScreen,
+  'edit-deck': EditDeckScreen,
 }
 
 beforeEach(async () => {
@@ -104,13 +106,16 @@ describe('HomeScreen', () => {
     expect(screen).toHavePathname('/new-card')
 
     await fireEvent.changeText(screen.getByTestId('card-front-input'), 'hablar')
-    await fireEvent.changeText(screen.getByTestId('card-back-input'), 'to speak')
+    await fireEvent.changeText(
+      screen.getByTestId('card-back-input'),
+      'to speak',
+    )
     await fireEvent.press(screen.getByTestId('card-submit-button'))
 
     // The form stays open for the next card and confirms with a toast.
-    expect(
-      await screen.findByTestId('card-created-toast'),
-    ).toHaveTextContent('Card created')
+    expect(await screen.findByTestId('card-created-toast')).toHaveTextContent(
+      'Card created',
+    )
     expect(screen).toHavePathname('/new-card')
 
     await act(() => router.back())
@@ -148,6 +153,32 @@ describe('HomeScreen', () => {
     expect(saved.success && saved.payload[0].cards).toEqual([
       expect.objectContaining({ front: 'comer', back: 'to eat' }),
     ])
+  })
+
+  it("edits a deck's name and description", async () => {
+    await guestDeckService.createDeck({ name: 'Spanish', description: 'Verbs' })
+    await renderRouter(routes)
+
+    await fireEvent.press(await screen.findByTestId('deck-edit-button'))
+    expect(screen).toHavePathname('/edit-deck')
+
+    const nameInput = await screen.findByTestId('edit-deck-name-input')
+    expect(nameInput).toHaveDisplayValue('Spanish')
+    await fireEvent.changeText(nameInput, 'French')
+    const descriptionInput = screen.getByTestId('edit-deck-description-input')
+    await fireEvent.changeText(descriptionInput, 'Nouns')
+    await fireEvent.press(screen.getByTestId('edit-deck-submit-button'))
+
+    await waitFor(() => expect(screen).toHavePathname('/'))
+    expect(screen.getByTestId('deck-name')).toHaveTextContent('French')
+    expect(screen.getByTestId('deck-description')).toHaveTextContent('Nouns')
+
+    // The change was saved, not just shown.
+    const saved = await guestDeckService.listDecks()
+    expect(saved.success && saved.payload[0]).toMatchObject({
+      name: 'French',
+      description: 'Nouns',
+    })
   })
 
   it('deletes a deck', async () => {
