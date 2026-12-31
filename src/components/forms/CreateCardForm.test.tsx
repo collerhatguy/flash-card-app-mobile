@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native'
 import { useDeck } from '@/components/providers/DeckProvider'
 import type { Card, Deck } from '@/types/deck'
 import type { CardInput } from '@/types/inputs/deck'
+import { NEW_CARD_STATS } from '@/utils/cardStats'
 import { fail, ok } from '@/utils/result'
 
 import { CreateCardForm } from './CreateCardForm'
@@ -22,7 +23,7 @@ function makeDeck(cards: Pick<Card, 'front' | 'back'>[] = []): Deck {
     description: '',
     cards: cards.map((card, i) => ({
       id: `card-${i}`,
-      lastGuessCorrect: false,
+      ...NEW_CARD_STATS,
       ...card,
     })),
     createdAt: '2026-01-01T00:00:00.000Z',
@@ -36,14 +37,17 @@ type DeckContext = ReturnType<typeof useDeck>
  * Mocks useDeck with `deck` selected. Unless overridden, addCard saves the card
  * to the deck, as the provider would, so later renders see it.
  */
-function mockDeck(deck: Deck | undefined, overrides: Partial<DeckContext> = {}) {
+function mockDeck(
+  deck: Deck | undefined,
+  overrides: Partial<DeckContext> = {},
+) {
   let selectedDeck = deck
   const addCard = jest.fn(async ({ front, back }: CardInput) => {
     const card: Card = {
       id: `new-${selectedDeck?.cards.length}`,
       front,
       back,
-      lastGuessCorrect: false,
+      ...NEW_CARD_STATS,
     }
     if (selectedDeck) {
       selectedDeck = { ...selectedDeck, cards: [...selectedDeck.cards, card] }
@@ -59,6 +63,7 @@ function mockDeck(deck: Deck | undefined, overrides: Partial<DeckContext> = {}) 
     selectDeck: jest.fn(),
     addCard,
     updateCard: jest.fn(),
+    recordAnswer: jest.fn(),
     deleteCard: jest.fn(),
     updateDeck: jest.fn(),
     deleteDeck: jest.fn(),

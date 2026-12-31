@@ -2,12 +2,23 @@ import { fireEvent, render, screen } from '@testing-library/react-native'
 
 import type { Card, Deck } from '@/types/deck'
 import type { Result } from '@/types/result'
+import { NEW_CARD_STATS } from '@/utils/cardStats'
 import { fail, ok } from '@/utils/result'
 
 import { EditCardForm } from './EditCardForm'
 
-const card: Card = { id: 'c1', front: 'hablar', back: 'to speak', lastGuessCorrect: false }
-const other: Card = { id: 'c2', front: 'comer', back: 'to eat', lastGuessCorrect: false }
+const card: Card = {
+  id: 'c1',
+  front: 'hablar',
+  back: 'to speak',
+  ...NEW_CARD_STATS,
+}
+const other: Card = {
+  id: 'c2',
+  front: 'comer',
+  back: 'to eat',
+  ...NEW_CARD_STATS,
+}
 const deck: Deck = {
   id: 'deck-1',
   name: 'Spanish',
@@ -80,7 +91,7 @@ describe('EditCardForm', () => {
     expect(onSubmit).not.toHaveBeenCalled()
   })
 
-  it("lets a card change the case of its own sides", async () => {
+  it('lets a card change the case of its own sides', async () => {
     const onSubmit = jest.fn().mockResolvedValue(ok(card))
     await render(<EditCardForm deck={deck} card={card} onSubmit={onSubmit} />)
 

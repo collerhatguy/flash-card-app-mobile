@@ -184,11 +184,17 @@ type DeckContextValue = DeckState & {
   selectDeck: (id: string | undefined) => void
   /** Adds a card to the selected deck and updates the cache. */
   addCard: (input: CardInput) => Promise<Result<Card>>
-  /** Changes a card in a deck, which need not be the selected one. */
+  /** Changes a card's sides in a deck, which need not be the selected one. */
   updateCard: (
     deckId: string,
     cardId: string,
     input: UpdateCardInput,
+  ) => Promise<Result<Card>>
+  /** Adds a practice answer to a card's stats and updates the cache. */
+  recordAnswer: (
+    deckId: string,
+    cardId: string,
+    correct: boolean,
   ) => Promise<Result<Card>>
   /** Removes a card from a deck, which need not be the selected one. */
   deleteCard: (deckId: string, cardId: string) => Promise<Result>
@@ -308,6 +314,17 @@ export function DeckProvider({ children }: { children: ReactNode }) {
     [deckService],
   )
 
+  const recordAnswer = useCallback(
+    async (deckId: string, cardId: string, correct: boolean) => {
+      const result = await deckService.recordAnswer(deckId, cardId, correct)
+      if (result.success && deckServiceRef.current === deckService) {
+        dispatch({ type: 'cardUpdated', deckId, card: result.payload })
+      }
+      return result
+    },
+    [deckService],
+  )
+
   const deleteCard = useCallback(
     async (deckId: string, cardId: string): Promise<Result> => {
       const result = await deckService.deleteCard(deckId, cardId)
@@ -340,6 +357,7 @@ export function DeckProvider({ children }: { children: ReactNode }) {
         selectDeck,
         addCard,
         updateCard,
+        recordAnswer,
         deleteCard,
         deleteDeck,
       }}

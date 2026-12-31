@@ -2,13 +2,14 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 
 import type { Card } from '@/types/deck'
+import { NEW_CARD_STATS } from '@/utils/cardStats'
 
 import { FLY_OFF_MS } from './PracticeCard'
 import { PracticeSession } from './PracticeSession'
 
 const cards: Card[] = [
-  { id: 'c1', front: 'hablar', back: 'to speak', lastGuessCorrect: false },
-  { id: 'c2', front: 'comer', back: 'to eat', lastGuessCorrect: false },
+  { id: 'c1', front: 'hablar', back: 'to speak', ...NEW_CARD_STATS },
+  { id: 'c2', front: 'comer', back: 'to eat', ...NEW_CARD_STATS },
 ]
 
 async function renderSession(
@@ -47,6 +48,17 @@ describe('PracticeSession', () => {
 
     expect(cardButton()).toHaveAccessibleName('hablar')
     expect(progress()).toHaveTextContent('Card 1 of 2')
+  })
+
+  it('starts with the card that scores worst', async () => {
+    await renderSession([
+      { ...cards[0], correctCount: 3 },
+      { ...cards[1], incorrectCount: 2 },
+    ])
+
+    expect(cardButton()).toHaveAccessibleName('comer')
+    await answer('success')
+    expect(cardButton()).toHaveAccessibleName('hablar')
   })
 
   it('shows the back when the card is tapped', async () => {

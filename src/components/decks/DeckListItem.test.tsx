@@ -8,6 +8,7 @@ import {
 import { useDeck } from '@/components/providers/DeckProvider'
 import type { Deck } from '@/types/deck'
 import type { Result } from '@/types/result'
+import { NEW_CARD_STATS } from '@/utils/cardStats'
 import { fail, ok } from '@/utils/result'
 
 import { DeckListItem } from './DeckListItem'
@@ -52,12 +53,25 @@ function makeDeck(overrides: Partial<Deck> = {}): Deck {
   }
 }
 
-const card = (n: number) => ({ id: `c${n}`, front: `front ${n}`, back: `back ${n}`, lastGuessCorrect: false })
+const card = (n: number) => ({
+  id: `c${n}`,
+  front: `front ${n}`,
+  back: `back ${n}`,
+  ...NEW_CARD_STATS,
+})
 const toggle = () => screen.getByTestId('deck-toggle-cards-button')
 
 describe('DeckListItem', () => {
   it('shows the name and description', async () => {
-    await render(<DeckListItem deck={makeDeck()} onAddCard={jest.fn()} onPractice={jest.fn()} onEdit={jest.fn()} onEditCard={jest.fn()} />)
+    await render(
+      <DeckListItem
+        deck={makeDeck()}
+        onAddCard={jest.fn()}
+        onPractice={jest.fn()}
+        onEdit={jest.fn()}
+        onEditCard={jest.fn()}
+      />,
+    )
 
     expect(screen.getByTestId('deck-name')).toHaveTextContent('Spanish')
     expect(screen.getByTestId('deck-description')).toHaveTextContent('Verbs')
@@ -65,7 +79,13 @@ describe('DeckListItem', () => {
 
   it('leaves out an empty description', async () => {
     await render(
-      <DeckListItem deck={makeDeck({ description: '' })} onAddCard={jest.fn()} onPractice={jest.fn()} onEdit={jest.fn()} onEditCard={jest.fn()} />,
+      <DeckListItem
+        deck={makeDeck({ description: '' })}
+        onAddCard={jest.fn()}
+        onPractice={jest.fn()}
+        onEdit={jest.fn()}
+        onEditCard={jest.fn()}
+      />,
     )
 
     expect(screen.queryByTestId('deck-description')).not.toBeOnTheScreen()
@@ -78,7 +98,13 @@ describe('DeckListItem', () => {
   ])('shows %i cards as "%s"', async (count, label) => {
     const cards = Array.from({ length: count }, (_, i) => card(i))
     await render(
-      <DeckListItem deck={makeDeck({ cards })} onAddCard={jest.fn()} onPractice={jest.fn()} onEdit={jest.fn()} onEditCard={jest.fn()} />,
+      <DeckListItem
+        deck={makeDeck({ cards })}
+        onAddCard={jest.fn()}
+        onPractice={jest.fn()}
+        onEdit={jest.fn()}
+        onEditCard={jest.fn()}
+      />,
     )
 
     expect(screen.getByTestId('deck-card-count')).toHaveTextContent(label)
@@ -86,7 +112,15 @@ describe('DeckListItem', () => {
 
   it('calls onAddCard when "Add card" is pressed', async () => {
     const onAddCard = jest.fn()
-    await render(<DeckListItem deck={makeDeck()} onAddCard={onAddCard} onPractice={jest.fn()} onEdit={jest.fn()} onEditCard={jest.fn()} />)
+    await render(
+      <DeckListItem
+        deck={makeDeck()}
+        onAddCard={onAddCard}
+        onPractice={jest.fn()}
+        onEdit={jest.fn()}
+        onEditCard={jest.fn()}
+      />,
+    )
 
     await fireEvent.press(screen.getByTestId('deck-add-card-button'))
 
@@ -113,7 +147,13 @@ describe('DeckListItem', () => {
   it('calls onEdit when "Edit" is pressed', async () => {
     const onEdit = jest.fn()
     await render(
-      <DeckListItem deck={makeDeck()} onAddCard={jest.fn()} onPractice={jest.fn()} onEdit={onEdit} onEditCard={jest.fn()} />,
+      <DeckListItem
+        deck={makeDeck()}
+        onAddCard={jest.fn()}
+        onPractice={jest.fn()}
+        onEdit={onEdit}
+        onEditCard={jest.fn()}
+      />,
     )
 
     await fireEvent.press(screen.getByTestId('deck-edit-button'))
@@ -125,7 +165,10 @@ describe('DeckListItem', () => {
     await render(
       <DeckListItem
         deck={makeDeck({ cards: [card(1), card(2)] })}
-        onAddCard={jest.fn()} onPractice={jest.fn()} onEdit={jest.fn()} onEditCard={jest.fn()}
+        onAddCard={jest.fn()}
+        onPractice={jest.fn()}
+        onEdit={jest.fn()}
+        onEditCard={jest.fn()}
       />,
     )
     expect(screen.queryByTestId('card-front')).not.toBeOnTheScreen()
@@ -145,7 +188,8 @@ describe('DeckListItem', () => {
     await render(
       <DeckListItem
         deck={makeDeck({ cards: [card(1), card(2)] })}
-        onAddCard={jest.fn()} onPractice={jest.fn()}
+        onAddCard={jest.fn()}
+        onPractice={jest.fn()}
         onEdit={jest.fn()}
         onEditCard={onEditCard}
       />,
@@ -158,7 +202,15 @@ describe('DeckListItem', () => {
   })
 
   it('says there are no cards when an empty deck is opened', async () => {
-    await render(<DeckListItem deck={makeDeck()} onAddCard={jest.fn()} onPractice={jest.fn()} onEdit={jest.fn()} onEditCard={jest.fn()} />)
+    await render(
+      <DeckListItem
+        deck={makeDeck()}
+        onAddCard={jest.fn()}
+        onPractice={jest.fn()}
+        onEdit={jest.fn()}
+        onEditCard={jest.fn()}
+      />,
+    )
 
     await fireEvent.press(toggle())
 
@@ -169,35 +221,59 @@ describe('DeckListItem', () => {
 
   it('asks for confirmation before deleting', async () => {
     const deleteDeck = mockDeleteDeck()
-    await render(<DeckListItem deck={makeDeck()} onAddCard={jest.fn()} onPractice={jest.fn()} onEdit={jest.fn()} onEditCard={jest.fn()} />)
+    await render(
+      <DeckListItem
+        deck={makeDeck()}
+        onAddCard={jest.fn()}
+        onPractice={jest.fn()}
+        onEdit={jest.fn()}
+        onEditCard={jest.fn()}
+      />,
+    )
 
     expect(deleteButton()).toHaveAccessibleName('Delete deck Spanish')
     expect(dialog()).not.toBeOnTheScreen()
 
     await fireEvent.press(deleteButton())
 
-    expect(dialog()).toHaveTextContent('"Spanish" will be deleted', { exact: false })
+    expect(dialog()).toHaveTextContent('"Spanish" will be deleted', {
+      exact: false,
+    })
     expect(deleteDeck).not.toHaveBeenCalled()
   })
 
-  it("says how many cards will go with the deck", async () => {
+  it('says how many cards will go with the deck', async () => {
     await render(
       <DeckListItem
         deck={makeDeck({ cards: [card(1), card(2)] })}
-        onAddCard={jest.fn()} onPractice={jest.fn()} onEdit={jest.fn()} onEditCard={jest.fn()}
+        onAddCard={jest.fn()}
+        onPractice={jest.fn()}
+        onEdit={jest.fn()}
+        onEditCard={jest.fn()}
       />,
     )
 
     await fireEvent.press(deleteButton())
 
-    expect(dialog()).toHaveTextContent('"Spanish" and its 2 cards will be deleted', {
-      exact: false,
-    })
+    expect(dialog()).toHaveTextContent(
+      '"Spanish" and its 2 cards will be deleted',
+      {
+        exact: false,
+      },
+    )
   })
 
   it('deletes once confirmed', async () => {
     const deleteDeck = mockDeleteDeck()
-    await render(<DeckListItem deck={makeDeck()} onAddCard={jest.fn()} onPractice={jest.fn()} onEdit={jest.fn()} onEditCard={jest.fn()} />)
+    await render(
+      <DeckListItem
+        deck={makeDeck()}
+        onAddCard={jest.fn()}
+        onPractice={jest.fn()}
+        onEdit={jest.fn()}
+        onEditCard={jest.fn()}
+      />,
+    )
 
     await deleteAndConfirm()
 
@@ -207,7 +283,15 @@ describe('DeckListItem', () => {
 
   it('does not delete when cancelled', async () => {
     const deleteDeck = mockDeleteDeck()
-    await render(<DeckListItem deck={makeDeck()} onAddCard={jest.fn()} onPractice={jest.fn()} onEdit={jest.fn()} onEditCard={jest.fn()} />)
+    await render(
+      <DeckListItem
+        deck={makeDeck()}
+        onAddCard={jest.fn()}
+        onPractice={jest.fn()}
+        onEdit={jest.fn()}
+        onEditCard={jest.fn()}
+      />,
+    )
 
     await fireEvent.press(deleteButton())
     await fireEvent.press(screen.getByTestId('deck-delete-cancel'))
@@ -221,7 +305,15 @@ describe('DeckListItem', () => {
     mockDeleteDeck(
       jest.fn(() => new Promise<Result>(resolve => (finish = resolve))),
     )
-    await render(<DeckListItem deck={makeDeck()} onAddCard={jest.fn()} onPractice={jest.fn()} onEdit={jest.fn()} onEditCard={jest.fn()} />)
+    await render(
+      <DeckListItem
+        deck={makeDeck()}
+        onAddCard={jest.fn()}
+        onPractice={jest.fn()}
+        onEdit={jest.fn()}
+        onEditCard={jest.fn()}
+      />,
+    )
 
     await deleteAndConfirm()
 
@@ -234,7 +326,15 @@ describe('DeckListItem', () => {
 
   it('shows the message when deleting fails', async () => {
     mockDeleteDeck(jest.fn().mockResolvedValue(fail('Storage unavailable')))
-    await render(<DeckListItem deck={makeDeck()} onAddCard={jest.fn()} onPractice={jest.fn()} onEdit={jest.fn()} onEditCard={jest.fn()} />)
+    await render(
+      <DeckListItem
+        deck={makeDeck()}
+        onAddCard={jest.fn()}
+        onPractice={jest.fn()}
+        onEdit={jest.fn()}
+        onEditCard={jest.fn()}
+      />,
+    )
 
     await deleteAndConfirm()
 

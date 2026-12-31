@@ -24,13 +24,22 @@ export interface DeckService {
   /** Adds one card to the end of a deck. Fails if the deck does not exist. */
   addCard(input: CreateCardInput): Promise<Result<Card>>
   /**
-   * Changes a card's sides or last practice result, leaving it where it is in the deck. Fails if the
+   * Changes a card's sides, leaving it where it is in the deck. Fails if the
    * deck or card does not exist, or a side would be blank.
    */
   updateCard(
     deckId: string,
     cardId: string,
     input: UpdateCardInput,
+  ): Promise<Result<Card>>
+  /**
+   * Adds a practice answer to a card's stats. Fails if the deck or card does
+   * not exist.
+   */
+  recordAnswer(
+    deckId: string,
+    cardId: string,
+    correct: boolean,
   ): Promise<Result<Card>>
   /**
    * Removes one card from a deck. Fails if the deck does not exist; succeeds

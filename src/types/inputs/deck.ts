@@ -1,18 +1,18 @@
+import type { CardStats } from '../deck'
+
 export type CreateCardInput = CardInput & {
   deckId: string
 }
-export type CardInput = {
+/** Stats left out start as they are for a new card. */
+export type CardInput = Partial<CardStats> & {
   id?: string
   front: string
   back: string
-  /** Defaults to false. */
-  lastGuessCorrect?: boolean
 }
 
 export type UpdateCardInput = {
   front?: string
   back?: string
-  lastGuessCorrect?: boolean
 }
 
 export type CreateDeckInput = {

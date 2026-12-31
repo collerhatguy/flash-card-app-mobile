@@ -1,6 +1,7 @@
 import { createAsyncStorage } from '@react-native-async-storage/async-storage/jest'
 
 import type { Result } from '@/types/result'
+import { NEW_CARD_STATS } from '@/utils/cardStats'
 
 import { GuestDeckService } from './guestDeckService'
 
@@ -145,7 +146,7 @@ describe('GuestDeckService', () => {
       id: expect.any(String),
       front: 'comer',
       back: 'to eat',
-      lastGuessCorrect: false,
+      ...NEW_CARD_STATS,
     })
     const saved = payloadOf(await service.getDeck(deck.id))
     expect(saved.cards).toEqual([deck.cards[0], card])
@@ -197,7 +198,7 @@ describe('GuestDeckService', () => {
       id: deck.cards[0].id,
       front: 'hablar',
       back: 'to talk',
-      lastGuessCorrect: false,
+      ...NEW_CARD_STATS,
     })
     const saved = payloadOf(await service.getDeck(deck.id))
     expect(saved.cards).toEqual([card, deck.cards[1]])
@@ -220,7 +221,7 @@ describe('GuestDeckService', () => {
     expect(card).toMatchObject({ front: 'hablar', back: 'to talk' })
   })
 
-  it('remembers the last guess when the card or deck is edited', async () => {
+  it('counts answers and keeps the stats when the card or deck is edited', async () => {
     const service = makeService()
     const deck = payloadOf(
       await service.createDeck({
@@ -229,25 +230,36 @@ describe('GuestDeckService', () => {
       }),
     )
     const { id } = deck.cards[0]
-    expect(deck.cards[0].lastGuessCorrect).toBe(false)
+    expect(deck.cards[0]).toMatchObject(NEW_CARD_STATS)
 
-    await service.updateCard(deck.id, id, { lastGuessCorrect: true })
+    await service.recordAnswer(deck.id, id, false)
+    await service.recordAnswer(deck.id, id, true)
+    await service.recordAnswer(deck.id, id, true)
     await service.updateCard(deck.id, id, { back: 'to talk' })
     const saved = payloadOf(await service.getDeck(deck.id))
     const updated = payloadOf(
       await service.updateDeck(deck.id, { cards: saved.cards }),
     )
     expect(updated.cards).toEqual([
-      { id, front: 'hablar', back: 'to talk', lastGuessCorrect: true },
+      {
+        id,
+        front: 'hablar',
+        back: 'to talk',
+        lastGuessCorrect: true,
+        correctCount: 2,
+        incorrectCount: 1,
+      },
     ])
 
-    const missed = payloadOf(
-      await service.updateCard(deck.id, id, { lastGuessCorrect: false }),
-    )
-    expect(missed.lastGuessCorrect).toBe(false)
+    const missed = payloadOf(await service.recordAnswer(deck.id, id, false))
+    expect(missed).toMatchObject({
+      lastGuessCorrect: false,
+      correctCount: 2,
+      incorrectCount: 2,
+    })
   })
 
-  it('defaults the last guess to false for cards saved without it', async () => {
+  it('gives new stats to cards saved without them', async () => {
     const storage = makeStorage()
     const service = new GuestDeckService(storage)
     const card = { id: 'c1', front: 'hablar', back: 'to speak' }
@@ -263,7 +275,7 @@ describe('GuestDeckService', () => {
       }),
     )
 
-    const expected = [{ ...card, lastGuessCorrect: false }]
+    const expected = [{ ...card, ...NEW_CARD_STATS }]
     expect(payloadOf(await service.getDeck('old')).cards).toEqual(expected)
     expect(payloadOf(await service.listDecks())[0].cards).toEqual(expected)
   })
@@ -284,6 +296,20 @@ describe('GuestDeckService', () => {
       message: 'A card needs both a front and a back',
     })
     expect(payloadOf(await service.getDeck(deck.id))).toEqual(deck)
+  })
+
+  it('fails to record an answer for a missing card or deck', async () => {
+    const service = makeService()
+    const deck = payloadOf(await service.createDeck({ name: 'Spanish' }))
+
+    expect(await service.recordAnswer(deck.id, 'nope', true)).toEqual({
+      success: false,
+      message: 'Card not found: nope',
+    })
+    expect(await service.recordAnswer('nope', 'c1', true)).toEqual({
+      success: false,
+      message: 'Deck not found: nope',
+    })
   })
 
   it('fails to edit a missing card or a card in a missing deck', async () => {
@@ -382,6 +408,7 @@ describe('GuestDeckService', () => {
       expect(await service.updateCard('a', 'c', { front: 'f' })).toEqual(
         failure,
       )
+      expect(await service.recordAnswer('a', 'c', true)).toEqual(failure)
       expect(await service.deleteCard('a', 'c')).toEqual(failure)
       expect(await service.deleteDeck('a')).toEqual(failure)
     })

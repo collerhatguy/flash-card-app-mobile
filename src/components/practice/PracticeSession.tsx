@@ -3,10 +3,12 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 
 import { buttonStyles, colors } from '@/constants/styles'
 import type { Card } from '@/types/deck'
+import { sortWorstFirst } from '@/utils/cardStats'
 
 import { PracticeCard, type PracticeAnswer } from './PracticeCard'
 
 type Props = {
+  /** Shown worst score first. The order is set when each round starts. */
   cards: Card[]
   /** Called with each card as it is answered. */
   onAnswer?: (card: Card, answer: PracticeAnswer) => void
@@ -16,7 +18,7 @@ type Props = {
 const cardCount = (n: number) => (n === 1 ? '1 card' : `${n} cards`)
 
 export function PracticeSession({ cards, onAnswer, onDone }: Props) {
-  const [round, setRound] = useState(cards)
+  const [round, setRound] = useState(() => sortWorstFirst(cards))
   const [index, setIndex] = useState(0)
   const [missed, setMissed] = useState<Card[]>([])
 
@@ -27,7 +29,7 @@ export function PracticeSession({ cards, onAnswer, onDone }: Props) {
   }
 
   const start = (next: Card[]) => {
-    setRound(next)
+    setRound(sortWorstFirst(next))
     setIndex(0)
     setMissed([])
   }
@@ -50,7 +52,10 @@ export function PracticeSession({ cards, onAnswer, onDone }: Props) {
         {missed.length > 0 && (
           <Pressable
             style={buttonStyles.primary}
-            onPress={() => start(missed)}
+            // Taken from `cards`, whose stats include the round just finished.
+            onPress={() =>
+              start(cards.filter(c => missed.some(m => m.id === c.id)))
+            }
             accessibilityRole="button"
             testID="practice-missed-button"
           >

@@ -13,6 +13,7 @@ import type {
   UpdateDeckInput,
 } from '@/types/inputs/deck'
 import type { Result } from '@/types/result'
+import { NEW_CARD_STATS } from '@/utils/cardStats'
 import { generateId } from '@/utils/generateId'
 import { fail, failFromError, ok } from '@/utils/result'
 
@@ -25,19 +26,21 @@ const NAME_REQUIRED = 'Deck name is required'
 const SIDES_REQUIRED = 'A card needs both a front and a back'
 const notFound = (id: string) => `Deck not found: ${id}`
 
-function toCards(inputs: CardInput[]): Card[] {
-  return inputs.map(({ id, front, back, lastGuessCorrect }) => ({
-    id: id ?? generateId(),
-    front,
-    back,
-    lastGuessCorrect: lastGuessCorrect ?? false,
-  }))
+function toCard(input: CardInput): Card {
+  return {
+    id: input.id ?? generateId(),
+    front: input.front,
+    back: input.back,
+    lastGuessCorrect: input.lastGuessCorrect ?? NEW_CARD_STATS.lastGuessCorrect,
+    correctCount: input.correctCount ?? NEW_CARD_STATS.correctCount,
+    incorrectCount: input.incorrectCount ?? NEW_CARD_STATS.incorrectCount,
+  }
 }
 
-/** Reads a stored deck. Cards saved by older versions lack lastGuessCorrect. */
+/** Reads a stored deck. Cards saved by older versions lack stats. */
 function parseDeck(value: string): Deck {
   const deck = JSON.parse(value) as Omit<Deck, 'cards'> & { cards: CardInput[] }
-  return { ...deck, cards: toCards(deck.cards) }
+  return { ...deck, cards: deck.cards.map(toCard) }
 }
 
 /**
@@ -87,7 +90,7 @@ export class GuestDeckService implements DeckService {
       id: generateId(),
       name,
       description: input.description?.trim() ?? '',
-      cards: toCards(input.cards ?? []),
+      cards: (input.cards ?? []).map(toCard),
       createdAt: now,
       updatedAt: now,
     }
@@ -111,8 +114,7 @@ export class GuestDeckService implements DeckService {
         ...existing,
         name: name ?? existing.name,
         description: input.description?.trim() ?? existing.description,
-        cards:
-          input.cards === undefined ? existing.cards : toCards(input.cards),
+        cards: input.cards?.map(toCard) ?? existing.cards,
         updatedAt: new Date().toISOString(),
       }
       await this.save(updated)
@@ -131,12 +133,7 @@ export class GuestDeckService implements DeckService {
       const deck = await this.read(input.deckId)
       if (!deck) return fail(notFound(input.deckId))
 
-      const card: Card = {
-        id: generateId(),
-        front,
-        back,
-        lastGuessCorrect: input.lastGuessCorrect ?? false,
-      }
+      const card = toCard({ ...input, id: undefined, front, back })
       await this.save({
         ...deck,
         cards: [...deck.cards, card],
@@ -157,18 +154,39 @@ export class GuestDeckService implements DeckService {
     const back = input.back?.trim()
     if (front === '' || back === '') return fail(SIDES_REQUIRED)
 
+    return this.changeCard(deckId, cardId, card => ({
+      ...card,
+      front: front ?? card.front,
+      back: back ?? card.back,
+    }))
+  }
+
+  async recordAnswer(
+    deckId: string,
+    cardId: string,
+    correct: boolean,
+  ): Promise<Result<Card>> {
+    return this.changeCard(deckId, cardId, card => ({
+      ...card,
+      lastGuessCorrect: correct,
+      correctCount: card.correctCount + (correct ? 1 : 0),
+      incorrectCount: card.incorrectCount + (correct ? 0 : 1),
+    }))
+  }
+
+  /** Replaces one saved card with what `change` makes of it. */
+  private async changeCard(
+    deckId: string,
+    cardId: string,
+    change: (card: Card) => Card,
+  ): Promise<Result<Card>> {
     try {
       const deck = await this.read(deckId)
       if (!deck) return fail(notFound(deckId))
       const existing = deck.cards.find(card => card.id === cardId)
       if (!existing) return fail(`Card not found: ${cardId}`)
 
-      const card: Card = {
-        ...existing,
-        front: front ?? existing.front,
-        back: back ?? existing.back,
-        lastGuessCorrect: input.lastGuessCorrect ?? existing.lastGuessCorrect,
-      }
+      const card = change(existing)
       await this.save({
         ...deck,
         cards: deck.cards.map(c => (c.id === cardId ? card : c)),

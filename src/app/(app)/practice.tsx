@@ -13,7 +13,7 @@ export default function PracticeScreen() {
     selectedDeck,
     selectedDeckError,
     selectDeck,
-    updateCard,
+    recordAnswer,
   } = useDeck()
 
   useEffect(() => {
@@ -46,9 +46,7 @@ export default function PracticeScreen() {
       key={selectedDeck.id}
       cards={selectedDeck.cards}
       onAnswer={(card, answer) =>
-        updateCard(selectedDeck.id, card.id, {
-          lastGuessCorrect: answer === 'success',
-        })
+        recordAnswer(selectedDeck.id, card.id, answer === 'success')
       }
       onDone={() => router.back()}
     />

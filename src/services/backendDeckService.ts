@@ -34,6 +34,10 @@ export class BackendDeckService implements DeckService {
     return fail(NOT_AVAILABLE)
   }
 
+  async recordAnswer(): Promise<Result<Card>> {
+    return fail(NOT_AVAILABLE)
+  }
+
   async deleteCard(): Promise<Result> {
     return fail(NOT_AVAILABLE)
   }

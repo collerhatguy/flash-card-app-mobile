@@ -246,6 +246,36 @@ describe('HomeScreen', () => {
     expect(await screen.findByTestId('practice-score')).toHaveTextContent(
       'You got 1 of 2 cards right.',
     )
+
+    // The answers were saved, and put the missed card first next time.
+    const decks = await guestDeckService.listDecks()
+    expect(decks.success && decks.payload[0].cards).toEqual([
+      expect.objectContaining({
+        front: 'hablar',
+        lastGuessCorrect: true,
+        correctCount: 1,
+        incorrectCount: 0,
+      }),
+      expect.objectContaining({
+        front: 'comer',
+        lastGuessCorrect: false,
+        correctCount: 0,
+        incorrectCount: 1,
+      }),
+    ])
+    await fireEvent.press(screen.getByTestId('practice-restart-button'))
+    await waitFor(() =>
+      expect(screen.getByTestId('practice-card')).toHaveAccessibleName('comer'),
+    )
+
+    await fireEvent.press(screen.getByTestId('practice-success-button'))
+    await waitFor(() =>
+      expect(screen.getByTestId('practice-card')).toHaveAccessibleName(
+        'hablar',
+      ),
+    )
+    await fireEvent.press(screen.getByTestId('practice-success-button'))
+    await screen.findByTestId('practice-score')
     await fireEvent.press(screen.getByTestId('practice-done-button'))
     await waitFor(() => expect(screen).toHavePathname('/'))
   })

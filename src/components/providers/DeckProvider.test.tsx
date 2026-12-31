@@ -5,6 +5,7 @@ import { backendDeckService } from '@/services/backendDeckService'
 import { guestDeckService } from '@/services/guestDeckService'
 import type { Deck } from '@/types/deck'
 import type { DeckService } from '@/types/deckService'
+import { NEW_CARD_STATS } from '@/utils/cardStats'
 import { fail, ok } from '@/utils/result'
 
 import { DeckProvider, useDeck } from './DeckProvider'
@@ -45,6 +46,7 @@ type Stubbed =
   | 'updateDeck'
   | 'addCard'
   | 'updateCard'
+  | 'recordAnswer'
   | 'deleteCard'
   | 'deleteDeck'
 
@@ -77,6 +79,9 @@ function stubService(
     updateCard: jest
       .spyOn(service, 'updateCard')
       .mockImplementation(overrides.updateCard ?? jest.fn()),
+    recordAnswer: jest
+      .spyOn(service, 'recordAnswer')
+      .mockImplementation(overrides.recordAnswer ?? jest.fn()),
     deleteCard: jest
       .spyOn(service, 'deleteCard')
       .mockImplementation(overrides.deleteCard ?? jest.fn()),
@@ -192,7 +197,12 @@ describe('deck cache', () => {
   })
 
   it('adds a card to the selected deck and the cached list', async () => {
-    const card = { id: 'c1', front: 'hablar', back: 'to speak', lastGuessCorrect: false }
+    const card = {
+      id: 'c1',
+      front: 'hablar',
+      back: 'to speak',
+      ...NEW_CARD_STATS,
+    }
     const service = stubService(
       guestDeckService,
       [makeDeck('a'), makeDeck('b')],
@@ -286,8 +296,18 @@ describe('deck cache', () => {
   })
 
   it('updates an edited card in the cache and the selection', async () => {
-    const first = { id: 'c1', front: 'hablar', back: 'to speak', lastGuessCorrect: false }
-    const second = { id: 'c2', front: 'comer', back: 'to eat', lastGuessCorrect: false }
+    const first = {
+      id: 'c1',
+      front: 'hablar',
+      back: 'to speak',
+      ...NEW_CARD_STATS,
+    }
+    const second = {
+      id: 'c2',
+      front: 'comer',
+      back: 'to eat',
+      ...NEW_CARD_STATS,
+    }
     const edited = { ...first, back: 'to talk' }
     const service = stubService(
       guestDeckService,
@@ -312,8 +332,33 @@ describe('deck cache', () => {
     expect(result.current.decks?.[0].cards).toEqual([edited, second])
   })
 
+  it('updates the cached card when an answer is recorded', async () => {
+    const card = {
+      id: 'c1',
+      front: 'hablar',
+      back: 'to speak',
+      ...NEW_CARD_STATS,
+    }
+    const answered = { ...card, lastGuessCorrect: true, correctCount: 1 }
+    const service = stubService(guestDeckService, [makeDeck('a', [card])], {
+      recordAnswer: jest.fn().mockResolvedValue(ok(answered)),
+    })
+    const { result } = await renderProvider()
+    await act(() => result.current.refreshDecks())
+
+    await act(() => result.current.recordAnswer('a', 'c1', true))
+
+    expect(service.recordAnswer).toHaveBeenCalledWith('a', 'c1', true)
+    expect(result.current.decks?.[0].cards).toEqual([answered])
+  })
+
   it('keeps the cache when updating a card fails', async () => {
-    const card = { id: 'c1', front: 'hablar', back: 'to speak', lastGuessCorrect: false }
+    const card = {
+      id: 'c1',
+      front: 'hablar',
+      back: 'to speak',
+      ...NEW_CARD_STATS,
+    }
     stubService(guestDeckService, [makeDeck('a', [card])], {
       updateCard: jest.fn().mockResolvedValue(fail('Storage unavailable')),
     })
@@ -329,8 +374,18 @@ describe('deck cache', () => {
   })
 
   it('deletes a card from a deck in the cache, leaving the deck in place', async () => {
-    const first = { id: 'c1', front: 'hablar', back: 'to speak', lastGuessCorrect: false }
-    const second = { id: 'c2', front: 'comer', back: 'to eat', lastGuessCorrect: false }
+    const first = {
+      id: 'c1',
+      front: 'hablar',
+      back: 'to speak',
+      ...NEW_CARD_STATS,
+    }
+    const second = {
+      id: 'c2',
+      front: 'comer',
+      back: 'to eat',
+      ...NEW_CARD_STATS,
+    }
     const service = stubService(
       guestDeckService,
       [makeDeck('a'), makeDeck('b', [first, second])],
@@ -350,7 +405,12 @@ describe('deck cache', () => {
   })
 
   it('keeps the cache when deleting a card fails', async () => {
-    const card = { id: 'c1', front: 'hablar', back: 'to speak', lastGuessCorrect: false }
+    const card = {
+      id: 'c1',
+      front: 'hablar',
+      back: 'to speak',
+      ...NEW_CARD_STATS,
+    }
     stubService(guestDeckService, [makeDeck('a', [card])], {
       deleteCard: jest.fn().mockResolvedValue(fail('Storage unavailable')),
     })
