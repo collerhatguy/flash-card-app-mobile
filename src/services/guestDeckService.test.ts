@@ -145,6 +145,7 @@ describe('GuestDeckService', () => {
       id: expect.any(String),
       front: 'comer',
       back: 'to eat',
+      lastGuessCorrect: false,
     })
     const saved = payloadOf(await service.getDeck(deck.id))
     expect(saved.cards).toEqual([deck.cards[0], card])
@@ -196,6 +197,7 @@ describe('GuestDeckService', () => {
       id: deck.cards[0].id,
       front: 'hablar',
       back: 'to talk',
+      lastGuessCorrect: false,
     })
     const saved = payloadOf(await service.getDeck(deck.id))
     expect(saved.cards).toEqual([card, deck.cards[1]])
@@ -216,6 +218,54 @@ describe('GuestDeckService', () => {
     )
 
     expect(card).toMatchObject({ front: 'hablar', back: 'to talk' })
+  })
+
+  it('remembers the last guess when the card or deck is edited', async () => {
+    const service = makeService()
+    const deck = payloadOf(
+      await service.createDeck({
+        name: 'Spanish',
+        cards: [{ front: 'hablar', back: 'to speak' }],
+      }),
+    )
+    const { id } = deck.cards[0]
+    expect(deck.cards[0].lastGuessCorrect).toBe(false)
+
+    await service.updateCard(deck.id, id, { lastGuessCorrect: true })
+    await service.updateCard(deck.id, id, { back: 'to talk' })
+    const saved = payloadOf(await service.getDeck(deck.id))
+    const updated = payloadOf(
+      await service.updateDeck(deck.id, { cards: saved.cards }),
+    )
+    expect(updated.cards).toEqual([
+      { id, front: 'hablar', back: 'to talk', lastGuessCorrect: true },
+    ])
+
+    const missed = payloadOf(
+      await service.updateCard(deck.id, id, { lastGuessCorrect: false }),
+    )
+    expect(missed.lastGuessCorrect).toBe(false)
+  })
+
+  it('defaults the last guess to false for cards saved without it', async () => {
+    const storage = makeStorage()
+    const service = new GuestDeckService(storage)
+    const card = { id: 'c1', front: 'hablar', back: 'to speak' }
+    await storage.setItem(
+      'deck:old',
+      JSON.stringify({
+        id: 'old',
+        name: 'Spanish',
+        description: '',
+        cards: [card],
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      }),
+    )
+
+    const expected = [{ ...card, lastGuessCorrect: false }]
+    expect(payloadOf(await service.getDeck('old')).cards).toEqual(expected)
+    expect(payloadOf(await service.listDecks())[0].cards).toEqual(expected)
   })
 
   it('fails to edit a card to a blank side', async () => {

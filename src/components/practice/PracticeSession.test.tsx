@@ -7,14 +7,22 @@ import { FLY_OFF_MS } from './PracticeCard'
 import { PracticeSession } from './PracticeSession'
 
 const cards: Card[] = [
-  { id: 'c1', front: 'hablar', back: 'to speak' },
-  { id: 'c2', front: 'comer', back: 'to eat' },
+  { id: 'c1', front: 'hablar', back: 'to speak', lastGuessCorrect: false },
+  { id: 'c2', front: 'comer', back: 'to eat', lastGuessCorrect: false },
 ]
 
-async function renderSession(sessionCards: Card[], onDone?: () => void) {
+async function renderSession(
+  sessionCards: Card[],
+  onDone?: () => void,
+  onAnswer?: jest.Mock,
+) {
   await render(
     <GestureHandlerRootView>
-      <PracticeSession cards={sessionCards} onDone={onDone} />
+      <PracticeSession
+        cards={sessionCards}
+        onDone={onDone}
+        onAnswer={onAnswer}
+      />
     </GestureHandlerRootView>,
   )
 }
@@ -57,6 +65,19 @@ describe('PracticeSession', () => {
 
     expect(cardButton()).toHaveAccessibleName('comer')
     expect(progress()).toHaveTextContent('Card 2 of 2')
+  })
+
+  it('reports each card with its answer', async () => {
+    const onAnswer = jest.fn()
+    await renderSession(cards, undefined, onAnswer)
+
+    await answer('success')
+    await answer('miss')
+
+    expect(onAnswer.mock.calls).toEqual([
+      [cards[0], 'success'],
+      [cards[1], 'miss'],
+    ])
   })
 
   it('gives the score and practices the missed cards again', async () => {

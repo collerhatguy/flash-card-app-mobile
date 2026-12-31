@@ -184,7 +184,7 @@ type DeckContextValue = DeckState & {
   selectDeck: (id: string | undefined) => void
   /** Adds a card to the selected deck and updates the cache. */
   addCard: (input: CardInput) => Promise<Result<Card>>
-  /** Changes a card's sides in a deck, which need not be the selected one. */
+  /** Changes a card in a deck, which need not be the selected one. */
   updateCard: (
     deckId: string,
     cardId: string,

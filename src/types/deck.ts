@@ -2,6 +2,8 @@ export type Card = {
   id: string
   front: string
   back: string
+  /** Whether the last practice answer was right. False until practiced. */
+  lastGuessCorrect: boolean
 }
 
 export type Deck = {

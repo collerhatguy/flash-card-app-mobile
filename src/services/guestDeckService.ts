@@ -26,11 +26,18 @@ const SIDES_REQUIRED = 'A card needs both a front and a back'
 const notFound = (id: string) => `Deck not found: ${id}`
 
 function toCards(inputs: CardInput[]): Card[] {
-  return inputs.map(({ id, front, back }) => ({
+  return inputs.map(({ id, front, back, lastGuessCorrect }) => ({
     id: id ?? generateId(),
     front,
     back,
+    lastGuessCorrect: lastGuessCorrect ?? false,
   }))
+}
+
+/** Reads a stored deck. Cards saved by older versions lack lastGuessCorrect. */
+function parseDeck(value: string): Deck {
+  const deck = JSON.parse(value) as Omit<Deck, 'cards'> & { cards: CardInput[] }
+  return { ...deck, cards: toCards(deck.cards) }
 }
 
 /**
@@ -54,7 +61,7 @@ export class GuestDeckService implements DeckService {
       const values = await this.storage.getMany(keys)
       const decks = Object.values(values)
         .filter((value): value is string => value !== null)
-        .map(value => JSON.parse(value) as Deck)
+        .map(parseDeck)
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
       return ok(decks)
     } catch (error) {
@@ -124,7 +131,12 @@ export class GuestDeckService implements DeckService {
       const deck = await this.read(input.deckId)
       if (!deck) return fail(notFound(input.deckId))
 
-      const card: Card = { id: generateId(), front, back }
+      const card: Card = {
+        id: generateId(),
+        front,
+        back,
+        lastGuessCorrect: input.lastGuessCorrect ?? false,
+      }
       await this.save({
         ...deck,
         cards: [...deck.cards, card],
@@ -155,6 +167,7 @@ export class GuestDeckService implements DeckService {
         ...existing,
         front: front ?? existing.front,
         back: back ?? existing.back,
+        lastGuessCorrect: input.lastGuessCorrect ?? existing.lastGuessCorrect,
       }
       await this.save({
         ...deck,
@@ -193,7 +206,7 @@ export class GuestDeckService implements DeckService {
 
   private async read(id: string): Promise<Deck | null> {
     const value = await this.storage.getItem(deckKey(id))
-    return value === null ? null : (JSON.parse(value) as Deck)
+    return value === null ? null : parseDeck(value)
   }
 
   private save(deck: Deck): Promise<void> {

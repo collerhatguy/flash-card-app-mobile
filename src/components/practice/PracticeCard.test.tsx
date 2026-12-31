@@ -7,7 +7,7 @@ import {
 
 import { FLIP_MS, FLY_OFF_MS, PracticeCard } from './PracticeCard'
 
-const card = { id: 'c1', front: 'hablar', back: 'to speak' }
+const card = { id: 'c1', front: 'hablar', back: 'to speak', lastGuessCorrect: false }
 
 async function renderCard(onAnswer = jest.fn()) {
   await render(

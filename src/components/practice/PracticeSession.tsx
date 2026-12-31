@@ -8,12 +8,14 @@ import { PracticeCard, type PracticeAnswer } from './PracticeCard'
 
 type Props = {
   cards: Card[]
+  /** Called with each card as it is answered. */
+  onAnswer?: (card: Card, answer: PracticeAnswer) => void
   onDone?: () => void
 }
 
 const cardCount = (n: number) => (n === 1 ? '1 card' : `${n} cards`)
 
-export function PracticeSession({ cards, onDone }: Props) {
+export function PracticeSession({ cards, onAnswer, onDone }: Props) {
   const [round, setRound] = useState(cards)
   const [index, setIndex] = useState(0)
   const [missed, setMissed] = useState<Card[]>([])
@@ -21,6 +23,7 @@ export function PracticeSession({ cards, onDone }: Props) {
   const answer = (result: PracticeAnswer) => {
     if (result === 'miss') setMissed(current => [...current, round[index]])
     setIndex(current => current + 1)
+    onAnswer?.(round[index], result)
   }
 
   const start = (next: Card[]) => {

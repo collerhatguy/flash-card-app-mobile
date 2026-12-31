@@ -15,12 +15,16 @@ const frontInput = () => screen.getByTestId('card-front-input')
 const backInput = () => screen.getByTestId('card-back-input')
 const addButton = () => screen.getByTestId('card-submit-button')
 
-function makeDeck(cards: Omit<Card, 'id'>[] = []): Deck {
+function makeDeck(cards: Pick<Card, 'front' | 'back'>[] = []): Deck {
   return {
     id: 'deck-1',
     name: 'Spanish',
     description: '',
-    cards: cards.map((card, i) => ({ id: `card-${i}`, ...card })),
+    cards: cards.map((card, i) => ({
+      id: `card-${i}`,
+      lastGuessCorrect: false,
+      ...card,
+    })),
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
   }
@@ -35,7 +39,12 @@ type DeckContext = ReturnType<typeof useDeck>
 function mockDeck(deck: Deck | undefined, overrides: Partial<DeckContext> = {}) {
   let selectedDeck = deck
   const addCard = jest.fn(async ({ front, back }: CardInput) => {
-    const card = { id: `new-${selectedDeck?.cards.length}`, front, back }
+    const card: Card = {
+      id: `new-${selectedDeck?.cards.length}`,
+      front,
+      back,
+      lastGuessCorrect: false,
+    }
     if (selectedDeck) {
       selectedDeck = { ...selectedDeck, cards: [...selectedDeck.cards, card] }
     }

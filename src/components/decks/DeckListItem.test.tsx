@@ -52,7 +52,7 @@ function makeDeck(overrides: Partial<Deck> = {}): Deck {
   }
 }
 
-const card = (n: number) => ({ id: `c${n}`, front: `front ${n}`, back: `back ${n}` })
+const card = (n: number) => ({ id: `c${n}`, front: `front ${n}`, back: `back ${n}`, lastGuessCorrect: false })
 const toggle = () => screen.getByTestId('deck-toggle-cards-button')
 
 describe('DeckListItem', () => {

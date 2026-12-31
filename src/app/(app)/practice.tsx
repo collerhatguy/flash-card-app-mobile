@@ -8,8 +8,13 @@ import { layoutStyles, textStyles } from '@/constants/styles'
 
 export default function PracticeScreen() {
   const { deckId } = useLocalSearchParams<{ deckId?: string }>()
-  const { selectedDeckId, selectedDeck, selectedDeckError, selectDeck } =
-    useDeck()
+  const {
+    selectedDeckId,
+    selectedDeck,
+    selectedDeckError,
+    selectDeck,
+    updateCard,
+  } = useDeck()
 
   useEffect(() => {
     selectDeck(deckId)
@@ -40,6 +45,11 @@ export default function PracticeScreen() {
     <PracticeSession
       key={selectedDeck.id}
       cards={selectedDeck.cards}
+      onAnswer={(card, answer) =>
+        updateCard(selectedDeck.id, card.id, {
+          lastGuessCorrect: answer === 'success',
+        })
+      }
       onDone={() => router.back()}
     />
   )

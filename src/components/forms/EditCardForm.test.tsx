@@ -6,8 +6,8 @@ import { fail, ok } from '@/utils/result'
 
 import { EditCardForm } from './EditCardForm'
 
-const card: Card = { id: 'c1', front: 'hablar', back: 'to speak' }
-const other: Card = { id: 'c2', front: 'comer', back: 'to eat' }
+const card: Card = { id: 'c1', front: 'hablar', back: 'to speak', lastGuessCorrect: false }
+const other: Card = { id: 'c2', front: 'comer', back: 'to eat', lastGuessCorrect: false }
 const deck: Deck = {
   id: 'deck-1',
   name: 'Spanish',
