@@ -24,7 +24,7 @@ export interface DeckService {
   /** Adds one card to the end of a deck. Fails if the deck does not exist. */
   addCard(input: CreateCardInput): Promise<Result<Card>>
   /**
-   * Changes a card's sides, leaving it where it is in the deck. Fails if the
+   * Changes a card's sides or settings, leaving it where it is in the deck. Fails if the
    * deck or card does not exist, or a side would be blank.
    */
   updateCard(

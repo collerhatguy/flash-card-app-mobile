@@ -16,7 +16,7 @@ jest.mock('@/components/providers/DeckProvider', () => ({
   useDeck: jest.fn(),
 }))
 
-const card = { id: 'c1', front: 'hablar', back: 'to speak', ...NEW_CARD_STATS }
+const card = { id: 'c1', front: 'hablar', back: 'to speak', bilateral: false, ...NEW_CARD_STATS }
 const deleteButton = () => screen.getByTestId('card-delete-button')
 const dialog = () => screen.queryByTestId('card-delete-dialog')
 

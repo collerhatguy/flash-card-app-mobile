@@ -31,13 +31,14 @@ function toCard(input: CardInput): Card {
     id: input.id ?? generateId(),
     front: input.front,
     back: input.back,
+    bilateral: input.bilateral ?? false,
     lastGuessCorrect: input.lastGuessCorrect ?? NEW_CARD_STATS.lastGuessCorrect,
     correctCount: input.correctCount ?? NEW_CARD_STATS.correctCount,
     incorrectCount: input.incorrectCount ?? NEW_CARD_STATS.incorrectCount,
   }
 }
 
-/** Reads a stored deck. Cards saved by older versions lack stats. */
+/** Reads a stored deck. Cards saved by older versions lack some fields. */
 function parseDeck(value: string): Deck {
   const deck = JSON.parse(value) as Omit<Deck, 'cards'> & { cards: CardInput[] }
   return { ...deck, cards: deck.cards.map(toCard) }
@@ -158,6 +159,7 @@ export class GuestDeckService implements DeckService {
       ...card,
       front: front ?? card.front,
       back: back ?? card.back,
+      bilateral: input.bilateral ?? card.bilateral,
     }))
   }
 

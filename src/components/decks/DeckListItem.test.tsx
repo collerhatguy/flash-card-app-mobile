@@ -57,6 +57,7 @@ const card = (n: number) => ({
   id: `c${n}`,
   front: `front ${n}`,
   back: `back ${n}`,
+  bilateral: false,
   ...NEW_CARD_STATS,
 })
 const toggle = () => screen.getByTestId('deck-toggle-cards-button')

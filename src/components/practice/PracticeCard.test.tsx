@@ -9,7 +9,7 @@ import { NEW_CARD_STATS } from '@/utils/cardStats'
 
 import { FLIP_MS, FLY_OFF_MS, PracticeCard } from './PracticeCard'
 
-const card = { id: 'c1', front: 'hablar', back: 'to speak', ...NEW_CARD_STATS }
+const card = { id: 'c1', front: 'hablar', back: 'to speak', bilateral: false, ...NEW_CARD_STATS }
 
 async function renderCard(onAnswer = jest.fn()) {
   await render(

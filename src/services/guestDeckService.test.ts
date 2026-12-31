@@ -146,6 +146,7 @@ describe('GuestDeckService', () => {
       id: expect.any(String),
       front: 'comer',
       back: 'to eat',
+      bilateral: false,
       ...NEW_CARD_STATS,
     })
     const saved = payloadOf(await service.getDeck(deck.id))
@@ -198,6 +199,7 @@ describe('GuestDeckService', () => {
       id: deck.cards[0].id,
       front: 'hablar',
       back: 'to talk',
+      bilateral: false,
       ...NEW_CARD_STATS,
     })
     const saved = payloadOf(await service.getDeck(deck.id))
@@ -219,6 +221,29 @@ describe('GuestDeckService', () => {
     )
 
     expect(card).toMatchObject({ front: 'hablar', back: 'to talk' })
+  })
+
+  it('keeps the bilateral setting until it is changed', async () => {
+    const service = makeService()
+    const deck = payloadOf(await service.createDeck({ name: 'Spanish' }))
+    const { id } = payloadOf(
+      await service.addCard({
+        deckId: deck.id,
+        front: 'hablar',
+        back: 'to speak',
+        bilateral: true,
+      }),
+    )
+
+    await service.updateCard(deck.id, id, { back: 'to talk' })
+    expect(payloadOf(await service.getDeck(deck.id)).cards[0].bilateral).toBe(
+      true,
+    )
+
+    await service.updateCard(deck.id, id, { bilateral: false })
+    expect(payloadOf(await service.getDeck(deck.id)).cards[0].bilateral).toBe(
+      false,
+    )
   })
 
   it('counts answers and keeps the stats when the card or deck is edited', async () => {
@@ -245,6 +270,7 @@ describe('GuestDeckService', () => {
         id,
         front: 'hablar',
         back: 'to talk',
+        bilateral: false,
         lastGuessCorrect: true,
         correctCount: 2,
         incorrectCount: 1,
@@ -259,7 +285,7 @@ describe('GuestDeckService', () => {
     })
   })
 
-  it('gives new stats to cards saved without them', async () => {
+  it('fills in fields missing from cards saved by older versions', async () => {
     const storage = makeStorage()
     const service = new GuestDeckService(storage)
     const card = { id: 'c1', front: 'hablar', back: 'to speak' }
@@ -275,7 +301,7 @@ describe('GuestDeckService', () => {
       }),
     )
 
-    const expected = [{ ...card, ...NEW_CARD_STATS }]
+    const expected = [{ ...card, bilateral: false, ...NEW_CARD_STATS }]
     expect(payloadOf(await service.getDeck('old')).cards).toEqual(expected)
     expect(payloadOf(await service.listDecks())[0].cards).toEqual(expected)
   })

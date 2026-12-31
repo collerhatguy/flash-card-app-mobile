@@ -12,6 +12,8 @@ export type Card = CardStats & {
   id: string
   front: string
   back: string
+  /** Whether practice may show the back first, asking for the front. */
+  bilateral: boolean
 }
 
 export type Deck = {

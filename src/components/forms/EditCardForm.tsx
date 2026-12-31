@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Button, Text, TextInput, View } from 'react-native'
+import { Button, Switch, Text, TextInput, View } from 'react-native'
 
 import {
   formStyles,
@@ -20,7 +20,7 @@ type Props = {
   onSaved?: (card: Card) => void
 }
 
-type CardFormState = { front: string; back: string }
+type CardFormState = { front: string; back: string; bilateral: boolean }
 
 export function EditCardForm({ deck, card, onSubmit, onSaved }: Props) {
   const validators = useMemo<FormValidators<CardFormState>>(() => {
@@ -40,7 +40,7 @@ export function EditCardForm({ deck, card, onSubmit, onSaved }: Props) {
   }, [deck, card.id])
 
   const { values, errors, isValid, handleChange } = useForm<CardFormState>(
-    { front: card.front, back: card.back },
+    { front: card.front, back: card.back, bilateral: card.bilateral },
     validators,
   )
   // Field errors stay hidden until the first submit attempt.
@@ -53,9 +53,17 @@ export function EditCardForm({ deck, card, onSubmit, onSaved }: Props) {
 
     if (!isValid) return
 
-    const input = { front: values.front.trim(), back: values.back.trim() }
+    const input = {
+      front: values.front.trim(),
+      back: values.back.trim(),
+      bilateral: values.bilateral,
+    }
     // Saving without changes would only move the deck to the top of the list.
-    if (input.front === card.front && input.back === card.back) {
+    if (
+      input.front === card.front &&
+      input.back === card.back &&
+      input.bilateral === card.bilateral
+    ) {
       onSaved?.(card)
       return
     }
@@ -101,6 +109,21 @@ export function EditCardForm({ deck, card, onSubmit, onSaved }: Props) {
           {errors.back}
         </Text>
       )}
+
+      <View style={formStyles.switchRow}>
+        <View style={formStyles.switchText}>
+          <Text style={formStyles.label}>Bilateral</Text>
+          <Text style={formStyles.hint}>Practice can start with either side</Text>
+        </View>
+        <Switch
+          value={values.bilateral}
+          onValueChange={handleChange('bilateral')}
+          disabled={submitAsync.isRunning}
+          accessibilityLabel="Bilateral"
+          accessibilityHint="Lets practice start with either side"
+          testID="edit-card-bilateral-switch"
+        />
+      </View>
 
       {submitAsync.error && (
         <Text style={textStyles.error} testID="edit-card-form-error">

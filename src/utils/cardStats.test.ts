@@ -7,6 +7,7 @@ const card = (
   correctCount: number,
   incorrectCount: number,
 ): Card => ({
+  bilateral: false,
   ...NEW_CARD_STATS,
   id,
   front: id,

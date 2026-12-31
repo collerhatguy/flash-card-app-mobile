@@ -9,3 +9,7 @@ jest.mock('react-native-worklets', () => ({
   ...jest.requireActual('react-native-worklets'),
   getUIRuntimeHolder: () => ({}),
 }))
+
+// React Native loads Switch on first use. Load it now, because once resetMocks
+// has cleared the native component mock it would load as undefined.
+require('react-native').Switch

@@ -11,12 +11,14 @@ const card: Card = {
   id: 'c1',
   front: 'hablar',
   back: 'to speak',
+  bilateral: false,
   ...NEW_CARD_STATS,
 }
 const other: Card = {
   id: 'c2',
   front: 'comer',
   back: 'to eat',
+  bilateral: false,
   ...NEW_CARD_STATS,
 }
 const deck: Deck = {
@@ -56,7 +58,11 @@ describe('EditCardForm', () => {
     await fireEvent.changeText(backInput(), '  to talk ')
     await fireEvent.press(saveButton())
 
-    expect(onSubmit).toHaveBeenCalledWith({ front: 'hablar', back: 'to talk' })
+    expect(onSubmit).toHaveBeenCalledWith({
+      front: 'hablar',
+      back: 'to talk',
+      bilateral: false,
+    })
     expect(onSaved).toHaveBeenCalledWith(saved)
   })
 
@@ -98,7 +104,29 @@ describe('EditCardForm', () => {
     await fireEvent.changeText(frontInput(), 'Hablar')
     await fireEvent.press(saveButton())
 
-    expect(onSubmit).toHaveBeenCalledWith({ front: 'Hablar', back: 'to speak' })
+    expect(onSubmit).toHaveBeenCalledWith({
+      front: 'Hablar',
+      back: 'to speak',
+      bilateral: false,
+    })
+  })
+
+  it('saves when only the bilateral switch changed', async () => {
+    const onSubmit = jest.fn().mockResolvedValue(ok(card))
+    await render(<EditCardForm deck={deck} card={card} onSubmit={onSubmit} />)
+
+    await fireEvent(
+      screen.getByTestId('edit-card-bilateral-switch'),
+      'valueChange',
+      true,
+    )
+    await fireEvent.press(saveButton())
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      front: 'hablar',
+      back: 'to speak',
+      bilateral: true,
+    })
   })
 
   it('does not save when nothing changed', async () => {

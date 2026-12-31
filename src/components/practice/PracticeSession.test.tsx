@@ -8,8 +8,8 @@ import { FLY_OFF_MS } from './PracticeCard'
 import { PracticeSession } from './PracticeSession'
 
 const cards: Card[] = [
-  { id: 'c1', front: 'hablar', back: 'to speak', ...NEW_CARD_STATS },
-  { id: 'c2', front: 'comer', back: 'to eat', ...NEW_CARD_STATS },
+  { id: 'c1', front: 'hablar', back: 'to speak', bilateral: false, ...NEW_CARD_STATS },
+  { id: 'c2', front: 'comer', back: 'to eat', bilateral: false, ...NEW_CARD_STATS },
 ]
 
 async function renderSession(
@@ -40,7 +40,10 @@ async function answer(result: 'success' | 'miss') {
 }
 
 beforeEach(() => jest.useFakeTimers())
-afterEach(() => jest.useRealTimers())
+afterEach(() => {
+  jest.useRealTimers()
+  jest.restoreAllMocks()
+})
 
 describe('PracticeSession', () => {
   it('starts with the front of the first card', async () => {
@@ -58,6 +61,30 @@ describe('PracticeSession', () => {
 
     expect(cardButton()).toHaveAccessibleName('comer')
     await answer('success')
+    expect(cardButton()).toHaveAccessibleName('hablar')
+  })
+
+  it('can show a bilateral card back first', async () => {
+    jest.spyOn(Math, 'random').mockReturnValue(0)
+    const onAnswer = jest.fn()
+    const bilateral = { ...cards[0], bilateral: true }
+    await renderSession([bilateral, cards[1]], undefined, onAnswer)
+
+    expect(cardButton()).toHaveAccessibleName('to speak')
+    await fireEvent.press(cardButton())
+    expect(cardButton()).toHaveAccessibleName('hablar')
+
+    // The card itself is reported, not the reversed copy.
+    await answer('success')
+    expect(onAnswer).toHaveBeenCalledWith(bilateral, 'success')
+    // Other cards always start with the front.
+    expect(cardButton()).toHaveAccessibleName('comer')
+  })
+
+  it('can also show a bilateral card front first', async () => {
+    jest.spyOn(Math, 'random').mockReturnValue(0.9)
+    await renderSession([{ ...cards[0], bilateral: true }])
+
     expect(cardButton()).toHaveAccessibleName('hablar')
   })
 

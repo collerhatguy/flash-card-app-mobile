@@ -8,11 +8,14 @@ export type CardInput = Partial<CardStats> & {
   id?: string
   front: string
   back: string
+  /** Defaults to false. */
+  bilateral?: boolean
 }
 
 export type UpdateCardInput = {
   front?: string
   back?: string
+  bilateral?: boolean
 }
 
 export type CreateDeckInput = {

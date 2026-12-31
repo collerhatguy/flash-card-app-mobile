@@ -201,6 +201,7 @@ describe('deck cache', () => {
       id: 'c1',
       front: 'hablar',
       back: 'to speak',
+      bilateral: false,
       ...NEW_CARD_STATS,
     }
     const service = stubService(
@@ -300,12 +301,14 @@ describe('deck cache', () => {
       id: 'c1',
       front: 'hablar',
       back: 'to speak',
+      bilateral: false,
       ...NEW_CARD_STATS,
     }
     const second = {
       id: 'c2',
       front: 'comer',
       back: 'to eat',
+      bilateral: false,
       ...NEW_CARD_STATS,
     }
     const edited = { ...first, back: 'to talk' }
@@ -337,6 +340,7 @@ describe('deck cache', () => {
       id: 'c1',
       front: 'hablar',
       back: 'to speak',
+      bilateral: false,
       ...NEW_CARD_STATS,
     }
     const answered = { ...card, lastGuessCorrect: true, correctCount: 1 }
@@ -357,6 +361,7 @@ describe('deck cache', () => {
       id: 'c1',
       front: 'hablar',
       back: 'to speak',
+      bilateral: false,
       ...NEW_CARD_STATS,
     }
     stubService(guestDeckService, [makeDeck('a', [card])], {
@@ -378,12 +383,14 @@ describe('deck cache', () => {
       id: 'c1',
       front: 'hablar',
       back: 'to speak',
+      bilateral: false,
       ...NEW_CARD_STATS,
     }
     const second = {
       id: 'c2',
       front: 'comer',
       back: 'to eat',
+      bilateral: false,
       ...NEW_CARD_STATS,
     }
     const service = stubService(
@@ -409,6 +416,7 @@ describe('deck cache', () => {
       id: 'c1',
       front: 'hablar',
       back: 'to speak',
+      bilateral: false,
       ...NEW_CARD_STATS,
     }
     stubService(guestDeckService, [makeDeck('a', [card])], {

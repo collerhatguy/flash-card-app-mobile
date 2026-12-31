@@ -17,19 +17,33 @@ type Props = {
 
 const cardCount = (n: number) => (n === 1 ? '1 card' : `${n} cards`)
 
+/** A card, and how it is shown this round: bilateral ones may be reversed. */
+type Turn = { card: Card; shown: Card }
+
+function startRound(cards: Card[]): Turn[] {
+  return sortWorstFirst(cards).map(card => {
+    const reversed = card.bilateral && Math.random() < 0.5
+    return {
+      card,
+      shown: reversed ? { ...card, front: card.back, back: card.front } : card,
+    }
+  })
+}
+
 export function PracticeSession({ cards, onAnswer, onDone }: Props) {
-  const [round, setRound] = useState(() => sortWorstFirst(cards))
+  const [round, setRound] = useState(() => startRound(cards))
   const [index, setIndex] = useState(0)
   const [missed, setMissed] = useState<Card[]>([])
 
   const answer = (result: PracticeAnswer) => {
-    if (result === 'miss') setMissed(current => [...current, round[index]])
+    const { card } = round[index]
+    if (result === 'miss') setMissed(current => [...current, card])
     setIndex(current => current + 1)
-    onAnswer?.(round[index], result)
+    onAnswer?.(card, result)
   }
 
   const start = (next: Card[]) => {
-    setRound(sortWorstFirst(next))
+    setRound(startRound(next))
     setIndex(0)
     setMissed([])
   }
@@ -94,14 +108,18 @@ export function PracticeSession({ cards, onAnswer, onDone }: Props) {
     )
   }
 
-  const card = round[index]
+  const { shown } = round[index]
 
   return (
     <View style={styles.container}>
       <Text style={styles.progress} testID="practice-progress">
         Card {index + 1} of {round.length}
       </Text>
-      <PracticeCard key={`${card.id}-${index}`} card={card} onAnswer={answer} />
+      <PracticeCard
+        key={`${shown.id}-${index}`}
+        card={shown}
+        onAnswer={answer}
+      />
     </View>
   )
 }

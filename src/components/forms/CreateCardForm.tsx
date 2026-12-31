@@ -1,5 +1,12 @@
 import { useMemo, useState } from 'react'
-import { Button, StyleSheet, Text, TextInput, View } from 'react-native'
+import {
+  Button,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  View,
+} from 'react-native'
 
 import { useDeck } from '@/components/providers/DeckProvider'
 import { Toast } from '@/components/ui/Toast'
@@ -16,9 +23,9 @@ type Props = {
   onCreated?: () => void
 }
 
-type CardFormState = { front: string; back: string }
+type CardFormState = { front: string; back: string; bilateral: boolean }
 
-const initialState: CardFormState = { front: '', back: '' }
+const initialState: CardFormState = { front: '', back: '', bilateral: false }
 
 /** Adds cards to the deck selected in `DeckProvider`. */
 export function CreateCardForm({ onCreated }: Props) {
@@ -52,7 +59,11 @@ export function CreateCardForm({ onCreated }: Props) {
 
     if (!isValid) return
 
-    const card = { front: values.front.trim(), back: values.back.trim() }
+    const card = {
+      front: values.front.trim(),
+      back: values.back.trim(),
+      bilateral: values.bilateral,
+    }
     const result = await submitAsync.run(card)
     if (!result.success) return
 
@@ -100,6 +111,21 @@ export function CreateCardForm({ onCreated }: Props) {
             {errors.back}
           </Text>
         )}
+
+        <View style={formStyles.switchRow}>
+          <View style={formStyles.switchText}>
+            <Text style={formStyles.label}>Bilateral</Text>
+            <Text style={formStyles.hint}>Practice can start with either side</Text>
+          </View>
+          <Switch
+            value={values.bilateral}
+            onValueChange={handleChange('bilateral')}
+            disabled={submitAsync.isRunning}
+            accessibilityLabel="Bilateral"
+            accessibilityHint="Lets practice start with either side"
+            testID="card-bilateral-switch"
+          />
+        </View>
 
         {(submitAsync.error ?? selectedDeckError) && (
           <Text style={textStyles.error} testID="card-form-error">

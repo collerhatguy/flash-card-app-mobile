@@ -29,6 +29,9 @@ export const formStyles = StyleSheet.create({
     color: colors.text,
   },
   multiline: { minHeight: 80, textAlignVertical: 'top' },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  switchText: { flex: 1 },
+  hint: { color: colors.textMuted, fontSize: 13 },
 })
 
 export const textStyles = StyleSheet.create({

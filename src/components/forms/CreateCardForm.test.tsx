@@ -23,6 +23,7 @@ function makeDeck(cards: Pick<Card, 'front' | 'back'>[] = []): Deck {
     description: '',
     cards: cards.map((card, i) => ({
       id: `card-${i}`,
+      bilateral: false,
       ...NEW_CARD_STATS,
       ...card,
     })),
@@ -42,11 +43,12 @@ function mockDeck(
   overrides: Partial<DeckContext> = {},
 ) {
   let selectedDeck = deck
-  const addCard = jest.fn(async ({ front, back }: CardInput) => {
+  const addCard = jest.fn(async ({ front, back, bilateral = false }: CardInput) => {
     const card: Card = {
       id: `new-${selectedDeck?.cards.length}`,
       front,
       back,
+      bilateral,
       ...NEW_CARD_STATS,
     }
     if (selectedDeck) {
@@ -88,7 +90,24 @@ describe('CreateCardForm', () => {
     expect(deck.addCard).toHaveBeenCalledWith({
       front: 'hablar',
       back: 'to speak',
+      bilateral: false,
     })
+  })
+
+  it('adds a bilateral card, then turns the switch off again', async () => {
+    const deck = mockDeck(makeDeck())
+    await render(<CreateCardForm />)
+    const bilateral = () => screen.getByTestId('card-bilateral-switch')
+
+    await fireEvent(bilateral(), 'valueChange', true)
+    await addCard('hablar', 'to speak')
+
+    expect(deck.addCard).toHaveBeenCalledWith({
+      front: 'hablar',
+      back: 'to speak',
+      bilateral: true,
+    })
+    expect(bilateral()).toHaveProp('value', false)
   })
 
   it('requires both a front and a back', async () => {
