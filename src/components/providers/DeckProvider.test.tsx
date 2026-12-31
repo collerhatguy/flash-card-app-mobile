@@ -2,9 +2,9 @@ import { act, renderHook, waitFor } from '@testing-library/react-native'
 
 import { useAuth } from '@/components/providers/AuthProvider'
 import { backendDeckService } from '@/services/backendDeckService'
-import { backendGuestCardService } from '@/services/backendGuestCardService'
+import { backendCardService } from '@/services/backendCardService'
 import { guestDeckService } from '@/services/guestDeckService'
-import { guestGuestCardService } from '@/services/guestGuestCardService'
+import { guestCardService } from '@/services/guestCardService'
 import type { Deck } from '@/types/deck'
 import type { DeckService } from '@/types/deckService'
 import { NEW_CARD_STATS } from '@/utils/cardStats'
@@ -63,8 +63,8 @@ function stubService(
 ) {
   const cardService =
     service === backendDeckService
-      ? backendGuestCardService
-      : guestGuestCardService
+      ? backendCardService
+      : guestCardService
   return {
     listDecks: jest
       .spyOn(service, 'listDecks')

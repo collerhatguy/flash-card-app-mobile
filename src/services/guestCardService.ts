@@ -1,3 +1,4 @@
+import type { CardService } from '@/types/cardService'
 import type { Card } from '@/types/deck'
 import type { DeckService } from '@/types/deckService'
 import type { CreateCardInput, UpdateCardInput } from '@/types/inputs/deck'
@@ -8,7 +9,7 @@ import { guestDeckService } from './guestDeckService'
 
 const SIDES_REQUIRED = 'A card needs both a front and a back'
 
-export class GuestCardService {
+export class GuestCardService implements CardService {
   constructor(private readonly deckService: DeckService) {}
 
   async addCard(input: CreateCardInput): Promise<Result<Card>> {
@@ -26,10 +27,6 @@ export class GuestCardService {
     return saved.success ? ok(card) : saved
   }
 
-  /**
-   * Changes a card's sides or settings, leaving it where it is in the deck.
-   * Fails if the deck or card does not exist, or a side would be blank.
-   */
   async updateCard(
     deckId: string,
     cardId: string,
@@ -47,10 +44,6 @@ export class GuestCardService {
     }))
   }
 
-  /**
-   * Adds a practice answer to a card's stats. Fails if the deck or card does
-   * not exist.
-   */
   async recordAnswer(
     deckId: string,
     cardId: string,
@@ -93,4 +86,4 @@ export class GuestCardService {
   }
 }
 
-export const guestGuestCardService = new GuestCardService(guestDeckService)
+export const guestCardService = new GuestCardService(guestDeckService)

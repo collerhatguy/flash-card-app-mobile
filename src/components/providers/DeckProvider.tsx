@@ -10,10 +10,10 @@ import {
 } from 'react'
 
 import { useAuth } from '@/components/providers/AuthProvider'
+import { backendCardService } from '@/services/backendCardService'
 import { backendDeckService } from '@/services/backendDeckService'
-import { backendGuestCardService } from '@/services/backendGuestCardService'
+import { guestCardService } from '@/services/guestCardService'
 import { guestDeckService } from '@/services/guestDeckService'
-import { guestGuestCardService } from '@/services/guestGuestCardService'
 import type { Card, Deck } from '@/types/deck'
 import type {
   CardInput,
@@ -219,7 +219,7 @@ export function DeckProvider({ children }: { children: ReactNode }) {
   const deckService =
     status === 'signedIn' ? backendDeckService : guestDeckService
   const cardService =
-    status === 'signedIn' ? backendGuestCardService : guestGuestCardService
+    status === 'signedIn' ? backendCardService : guestCardService
 
   // Read inside callbacks without making them change on every update.
   const stateRef = useRef(state)
