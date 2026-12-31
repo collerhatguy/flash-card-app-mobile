@@ -2,7 +2,9 @@ import { act, renderHook, waitFor } from '@testing-library/react-native'
 
 import { useAuth } from '@/components/providers/AuthProvider'
 import { backendDeckService } from '@/services/backendDeckService'
+import { backendGuestCardService } from '@/services/backendGuestCardService'
 import { guestDeckService } from '@/services/guestDeckService'
+import { guestGuestCardService } from '@/services/guestGuestCardService'
 import type { Deck } from '@/types/deck'
 import type { DeckService } from '@/types/deckService'
 import { NEW_CARD_STATS } from '@/utils/cardStats'
@@ -50,12 +52,19 @@ type Stubbed =
   | 'deleteCard'
   | 'deleteDeck'
 
-/** Stubs a service's methods over `decks`, letting `overrides` replace any. */
+/**
+ * Stubs a deck service, and the card service that goes with it, over `decks`,
+ * letting `overrides` replace any method.
+ */
 function stubService(
   service: DeckService,
   decks: Deck[],
   overrides: Partial<Record<Stubbed, jest.Mock>> = {},
 ) {
+  const cardService =
+    service === backendDeckService
+      ? backendGuestCardService
+      : guestGuestCardService
   return {
     listDecks: jest
       .spyOn(service, 'listDecks')
@@ -74,16 +83,16 @@ function stubService(
       .spyOn(service, 'updateDeck')
       .mockImplementation(overrides.updateDeck ?? jest.fn()),
     addCard: jest
-      .spyOn(service, 'addCard')
+      .spyOn(cardService, 'addCard')
       .mockImplementation(overrides.addCard ?? jest.fn()),
     updateCard: jest
-      .spyOn(service, 'updateCard')
+      .spyOn(cardService, 'updateCard')
       .mockImplementation(overrides.updateCard ?? jest.fn()),
     recordAnswer: jest
-      .spyOn(service, 'recordAnswer')
+      .spyOn(cardService, 'recordAnswer')
       .mockImplementation(overrides.recordAnswer ?? jest.fn()),
     deleteCard: jest
-      .spyOn(service, 'deleteCard')
+      .spyOn(cardService, 'deleteCard')
       .mockImplementation(overrides.deleteCard ?? jest.fn()),
     deleteDeck: jest
       .spyOn(service, 'deleteDeck')

@@ -11,7 +11,9 @@ import {
 
 import { useAuth } from '@/components/providers/AuthProvider'
 import { backendDeckService } from '@/services/backendDeckService'
+import { backendGuestCardService } from '@/services/backendGuestCardService'
 import { guestDeckService } from '@/services/guestDeckService'
+import { guestGuestCardService } from '@/services/guestGuestCardService'
 import type { Card, Deck } from '@/types/deck'
 import type {
   CardInput,
@@ -216,6 +218,8 @@ export function DeckProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(deckReducer, initialState)
   const deckService =
     status === 'signedIn' ? backendDeckService : guestDeckService
+  const cardService =
+    status === 'signedIn' ? backendGuestCardService : guestGuestCardService
 
   // Read inside callbacks without making them change on every update.
   const stateRef = useRef(state)
@@ -293,47 +297,47 @@ export function DeckProvider({ children }: { children: ReactNode }) {
       const deckId = stateRef.current.selectedDeckId
       if (!deckId) return fail('No deck is selected')
 
-      const result = await deckService.addCard({ ...input, deckId })
+      const result = await cardService.addCard({ ...input, deckId })
       if (!result.success) return result
       if (deckServiceRef.current === deckService) {
         dispatch({ type: 'cardAdded', deckId, card: result.payload })
       }
       return ok(result.payload)
     },
-    [deckService],
+    [cardService, deckService],
   )
 
   const updateCard = useCallback(
     async (deckId: string, cardId: string, input: UpdateCardInput) => {
-      const result = await deckService.updateCard(deckId, cardId, input)
+      const result = await cardService.updateCard(deckId, cardId, input)
       if (result.success && deckServiceRef.current === deckService) {
         dispatch({ type: 'cardUpdated', deckId, card: result.payload })
       }
       return result
     },
-    [deckService],
+    [cardService, deckService],
   )
 
   const recordAnswer = useCallback(
     async (deckId: string, cardId: string, correct: boolean) => {
-      const result = await deckService.recordAnswer(deckId, cardId, correct)
+      const result = await cardService.recordAnswer(deckId, cardId, correct)
       if (result.success && deckServiceRef.current === deckService) {
         dispatch({ type: 'cardUpdated', deckId, card: result.payload })
       }
       return result
     },
-    [deckService],
+    [cardService, deckService],
   )
 
   const deleteCard = useCallback(
     async (deckId: string, cardId: string): Promise<Result> => {
-      const result = await deckService.deleteCard(deckId, cardId)
+      const result = await cardService.deleteCard(deckId, cardId)
       if (result.success && deckServiceRef.current === deckService) {
         dispatch({ type: 'cardDeleted', deckId, cardId })
       }
       return result
     },
-    [deckService],
+    [cardService, deckService],
   )
 
   const deleteDeck = useCallback(

@@ -3,19 +3,17 @@ import {
   type AsyncStorage,
 } from '@react-native-async-storage/async-storage'
 
-import type { Card, Deck } from '@/types/deck'
+import type { Deck } from '@/types/deck'
 import type { DeckService } from '@/types/deckService'
 import type {
   CardInput,
-  CreateCardInput,
   CreateDeckInput,
-  UpdateCardInput,
   UpdateDeckInput,
 } from '@/types/inputs/deck'
 import type { Result } from '@/types/result'
-import { NEW_CARD_STATS } from '@/utils/cardStats'
 import { generateId } from '@/utils/generateId'
 import { fail, failFromError, ok } from '@/utils/result'
+import { toCard } from '@/utils/toCard'
 
 const GUEST_DECKS_DATABASE = 'guest-decks'
 
@@ -23,20 +21,7 @@ const KEY_PREFIX = 'deck:'
 const deckKey = (id: string) => `${KEY_PREFIX}${id}`
 
 const NAME_REQUIRED = 'Deck name is required'
-const SIDES_REQUIRED = 'A card needs both a front and a back'
 const notFound = (id: string) => `Deck not found: ${id}`
-
-function toCard(input: CardInput): Card {
-  return {
-    id: input.id ?? generateId(),
-    front: input.front,
-    back: input.back,
-    bilateral: input.bilateral ?? false,
-    lastGuessCorrect: input.lastGuessCorrect ?? NEW_CARD_STATS.lastGuessCorrect,
-    correctCount: input.correctCount ?? NEW_CARD_STATS.correctCount,
-    incorrectCount: input.incorrectCount ?? NEW_CARD_STATS.incorrectCount,
-  }
-}
 
 /** Reads a stored deck. Cards saved by older versions lack some fields. */
 function parseDeck(value: string): Deck {
@@ -44,10 +29,6 @@ function parseDeck(value: string): Deck {
   return { ...deck, cards: deck.cards.map(toCard) }
 }
 
-/**
- * Stores a guest's decks on the device with AsyncStorage, one key per deck,
- * so one deck can be written without rewriting all the others.
- */
 export class GuestDeckService implements DeckService {
   constructor(
     private readonly storage: AsyncStorage = createAsyncStorage(
@@ -122,96 +103,6 @@ export class GuestDeckService implements DeckService {
       return ok(updated)
     } catch (error) {
       return failFromError(error, 'Could not save the deck')
-    }
-  }
-
-  async addCard(input: CreateCardInput): Promise<Result<Card>> {
-    const front = input.front.trim()
-    const back = input.back.trim()
-    if (!front || !back) return fail(SIDES_REQUIRED)
-
-    try {
-      const deck = await this.read(input.deckId)
-      if (!deck) return fail(notFound(input.deckId))
-
-      const card = toCard({ ...input, id: undefined, front, back })
-      await this.save({
-        ...deck,
-        cards: [...deck.cards, card],
-        updatedAt: new Date().toISOString(),
-      })
-      return ok(card)
-    } catch (error) {
-      return failFromError(error, 'Could not save the card')
-    }
-  }
-
-  async updateCard(
-    deckId: string,
-    cardId: string,
-    input: UpdateCardInput,
-  ): Promise<Result<Card>> {
-    const front = input.front?.trim()
-    const back = input.back?.trim()
-    if (front === '' || back === '') return fail(SIDES_REQUIRED)
-
-    return this.changeCard(deckId, cardId, card => ({
-      ...card,
-      front: front ?? card.front,
-      back: back ?? card.back,
-      bilateral: input.bilateral ?? card.bilateral,
-    }))
-  }
-
-  async recordAnswer(
-    deckId: string,
-    cardId: string,
-    correct: boolean,
-  ): Promise<Result<Card>> {
-    return this.changeCard(deckId, cardId, card => ({
-      ...card,
-      lastGuessCorrect: correct,
-      correctCount: card.correctCount + (correct ? 1 : 0),
-      incorrectCount: card.incorrectCount + (correct ? 0 : 1),
-    }))
-  }
-
-  /** Replaces one saved card with what `change` makes of it. */
-  private async changeCard(
-    deckId: string,
-    cardId: string,
-    change: (card: Card) => Card,
-  ): Promise<Result<Card>> {
-    try {
-      const deck = await this.read(deckId)
-      if (!deck) return fail(notFound(deckId))
-      const existing = deck.cards.find(card => card.id === cardId)
-      if (!existing) return fail(`Card not found: ${cardId}`)
-
-      const card = change(existing)
-      await this.save({
-        ...deck,
-        cards: deck.cards.map(c => (c.id === cardId ? card : c)),
-        updatedAt: new Date().toISOString(),
-      })
-      return ok(card)
-    } catch (error) {
-      return failFromError(error, 'Could not save the card')
-    }
-  }
-
-  async deleteCard(deckId: string, cardId: string): Promise<Result> {
-    try {
-      const deck = await this.read(deckId)
-      if (!deck) return fail(notFound(deckId))
-
-      const cards = deck.cards.filter(card => card.id !== cardId)
-      if (cards.length !== deck.cards.length) {
-        await this.save({ ...deck, cards, updatedAt: new Date().toISOString() })
-      }
-      return ok()
-    } catch (error) {
-      return failFromError(error, 'Could not delete the card')
     }
   }
 
