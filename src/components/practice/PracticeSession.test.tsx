@@ -1,7 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
 
 import type { Card } from '@/types/deck'
 
+import { FLY_OFF_MS } from './PracticeCard'
 import { PracticeSession } from './PracticeSession'
 
 const cards: Card[] = [
@@ -9,74 +11,100 @@ const cards: Card[] = [
   { id: 'c2', front: 'comer', back: 'to eat' },
 ]
 
-const cardText = () => screen.getByTestId('practice-card-text')
-const flip = () => fireEvent.press(screen.getByTestId('practice-card'))
-const next = () => fireEvent.press(screen.getByTestId('practice-next-button'))
-const previous = () =>
-  fireEvent.press(screen.getByTestId('practice-previous-button'))
+async function renderSession(sessionCards: Card[], onDone?: () => void) {
+  await render(
+    <GestureHandlerRootView>
+      <PracticeSession cards={sessionCards} onDone={onDone} />
+    </GestureHandlerRootView>,
+  )
+}
+
+const cardButton = () => screen.getByTestId('practice-card')
+const progress = () => screen.getByTestId('practice-progress')
+
+/** Answers the current card with its button and waits for it to leave. */
+async function answer(result: 'success' | 'miss') {
+  await fireEvent.press(screen.getByTestId(`practice-${result}-button`))
+  await act(() => {
+    jest.advanceTimersByTime(FLY_OFF_MS)
+  })
+}
+
+beforeEach(() => jest.useFakeTimers())
+afterEach(() => jest.useRealTimers())
 
 describe('PracticeSession', () => {
-  it('shows the front of the first card', async () => {
-    await render(<PracticeSession cards={cards} />)
+  it('starts with the front of the first card', async () => {
+    await renderSession(cards)
 
-    expect(cardText()).toHaveTextContent('hablar')
-    expect(screen.getByTestId('practice-card-side')).toHaveTextContent('Front')
-    expect(screen.queryByText('to speak')).not.toBeOnTheScreen()
-    expect(screen.getByTestId('practice-progress')).toHaveTextContent(
-      'Card 1 of 2',
+    expect(cardButton()).toHaveAccessibleName('hablar')
+    expect(progress()).toHaveTextContent('Card 1 of 2')
+  })
+
+  it('shows the back when the card is tapped', async () => {
+    await renderSession(cards)
+
+    await fireEvent.press(cardButton())
+
+    expect(cardButton()).toHaveAccessibleName('to speak')
+  })
+
+  it('moves to the next card, face up, after an answer', async () => {
+    await renderSession(cards)
+    await fireEvent.press(cardButton())
+
+    await answer('success')
+
+    expect(cardButton()).toHaveAccessibleName('comer')
+    expect(progress()).toHaveTextContent('Card 2 of 2')
+  })
+
+  it('gives the score and practices the missed cards again', async () => {
+    await renderSession(cards)
+
+    await answer('miss')
+    await answer('success')
+
+    expect(screen.getByTestId('practice-score')).toHaveTextContent(
+      'You got 1 of 2 cards right.',
     )
+    await fireEvent.press(screen.getByTestId('practice-missed-button'))
+
+    expect(cardButton()).toHaveAccessibleName('hablar')
+    expect(progress()).toHaveTextContent('Card 1 of 1')
   })
 
-  it('shows the back when tapped, and the front when tapped again', async () => {
-    await render(<PracticeSession cards={cards} />)
-
-    await flip()
-    expect(cardText()).toHaveTextContent('to speak')
-    expect(screen.getByTestId('practice-card-side')).toHaveTextContent('Back')
-
-    await flip()
-    expect(cardText()).toHaveTextContent('hablar')
-  })
-
-  it('moves between cards, starting each one on its front', async () => {
-    await render(<PracticeSession cards={cards} />)
-    expect(screen.getByTestId('practice-previous-button')).toBeDisabled()
-
-    await flip()
-    await next()
-    expect(cardText()).toHaveTextContent('comer')
-    expect(screen.getByTestId('practice-progress')).toHaveTextContent(
-      'Card 2 of 2',
-    )
-
-    await flip()
-    await previous()
-    expect(cardText()).toHaveTextContent('hablar')
-  })
-
-  it('finishes after the last card and can start over', async () => {
+  it('offers to start over after a perfect round', async () => {
     const onDone = jest.fn()
-    await render(<PracticeSession cards={cards} onDone={onDone} />)
+    await renderSession(cards, onDone)
 
-    await next()
-    expect(screen.getByTestId('practice-next-button')).toHaveTextContent(
-      'Finish',
-    )
-    await next()
+    await answer('success')
+    await answer('success')
 
-    expect(screen.getByTestId('practice-finished')).toHaveTextContent(
-      'You went through all 2 cards.',
-      { exact: false },
+    expect(screen.getByTestId('practice-score')).toHaveTextContent(
+      'You got 2 of 2 cards right.',
     )
+    expect(screen.queryByTestId('practice-missed-button')).not.toBeOnTheScreen()
+
     await fireEvent.press(screen.getByTestId('practice-done-button'))
     expect(onDone).toHaveBeenCalledTimes(1)
 
     await fireEvent.press(screen.getByTestId('practice-restart-button'))
-    expect(cardText()).toHaveTextContent('hablar')
+    expect(progress()).toHaveTextContent('Card 1 of 2')
+  })
+
+  it('practices every card again after a round with misses', async () => {
+    await renderSession(cards)
+    await answer('miss')
+    await answer('miss')
+
+    await fireEvent.press(screen.getByTestId('practice-restart-button'))
+
+    expect(progress()).toHaveTextContent('Card 1 of 2')
   })
 
   it('says so when the deck has no cards', async () => {
-    await render(<PracticeSession cards={[]} />)
+    await renderSession([])
 
     expect(screen.getByTestId('practice-empty')).toBeOnTheScreen()
     expect(screen.queryByTestId('practice-card')).not.toBeOnTheScreen()

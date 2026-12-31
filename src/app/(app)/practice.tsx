@@ -17,7 +17,9 @@ export default function PracticeScreen() {
 
   if (!deckId) {
     return (
-      <Text style={textStyles.screenError}>No deck was chosen to practice.</Text>
+      <Text style={textStyles.screenError}>
+        No deck was chosen to practice.
+      </Text>
     )
   }
 
@@ -36,7 +38,6 @@ export default function PracticeScreen() {
 
   return (
     <PracticeSession
-      // Keyed so the session starts over if another deck is opened.
       key={selectedDeck.id}
       cards={selectedDeck.cards}
       onDone={() => router.back()}

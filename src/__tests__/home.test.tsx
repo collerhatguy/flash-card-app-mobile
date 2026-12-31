@@ -6,6 +6,7 @@ import {
   screen,
   waitFor,
 } from 'expo-router/testing-library'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
 
 import AppLayout from '@/app/(app)/_layout'
 import EditCardScreen from '@/app/(app)/edit-card'
@@ -215,7 +216,7 @@ describe('HomeScreen', () => {
     ])
   })
 
-  it('practises a deck, front first and then the back', async () => {
+  it('practices a deck, front first and then the back', async () => {
     await guestDeckService.createDeck({
       name: 'Spanish',
       cards: [
@@ -223,23 +224,29 @@ describe('HomeScreen', () => {
         { front: 'comer', back: 'to eat' },
       ],
     })
-    await renderRouter(routes)
+    // Swipes need the gesture root that the app's root layout provides.
+    await renderRouter(routes, { wrapper: GestureHandlerRootView })
 
     await fireEvent.press(await screen.findByTestId('deck-practice-button'))
     expect(screen).toHavePathname('/practice')
 
-    const cardText = await screen.findByTestId('practice-card-text')
-    expect(cardText).toHaveTextContent('hablar')
-    await fireEvent.press(screen.getByTestId('practice-card'))
-    expect(screen.getByTestId('practice-card-text')).toHaveTextContent(
+    const card = await screen.findByTestId('practice-card')
+    expect(card).toHaveAccessibleName('hablar')
+    await fireEvent.press(card)
+    expect(screen.getByTestId('practice-card')).toHaveAccessibleName(
       'to speak',
     )
 
-    await fireEvent.press(screen.getByTestId('practice-next-button'))
-    expect(screen.getByTestId('practice-card-text')).toHaveTextContent('comer')
-    await fireEvent.press(screen.getByTestId('practice-next-button'))
-    await fireEvent.press(screen.getByTestId('practice-done-button'))
+    await fireEvent.press(screen.getByTestId('practice-success-button'))
+    await waitFor(() =>
+      expect(screen.getByTestId('practice-card')).toHaveAccessibleName('comer'),
+    )
+    await fireEvent.press(screen.getByTestId('practice-miss-button'))
 
+    expect(await screen.findByTestId('practice-score')).toHaveTextContent(
+      'You got 1 of 2 cards right.',
+    )
+    await fireEvent.press(screen.getByTestId('practice-done-button'))
     await waitFor(() => expect(screen).toHavePathname('/'))
   })
 
