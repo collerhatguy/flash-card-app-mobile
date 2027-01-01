@@ -3,6 +3,8 @@
 # dependencies
 node_modules/
 
+.env
+
 # Expo
 .expo/
 dist/
@@ -41,3 +43,7 @@ example
 # generated native folders
 /ios
 /android
+
+# Maestro test output
+maestro-report.xml
+maestro-output/

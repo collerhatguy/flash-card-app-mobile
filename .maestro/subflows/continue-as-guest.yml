@@ -1,0 +1,11 @@
+# Shared steps: get from the login screen to the deck list as a guest.
+appId: jacob.shomali.flashcards
+---
+- extendedWaitUntil:
+    visible:
+      id: continue-as-guest-button
+    timeout: 15000
+- tapOn:
+    id: continue-as-guest-button
+- assertVisible:
+    id: new-deck-button
