@@ -40,7 +40,11 @@ describe('EditDeckForm', () => {
     await fireEvent.changeText(descriptionInput(), '  ')
     await fireEvent.press(saveButton())
 
-    expect(onSubmit).toHaveBeenCalledWith({ name: 'French', description: '' })
+    expect(onSubmit).toHaveBeenCalledWith({
+      id: 'deck-1',
+      name: 'French',
+      description: '',
+    })
     expect(onSaved).toHaveBeenCalledWith(saved)
   })
 

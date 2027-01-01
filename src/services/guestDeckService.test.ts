@@ -73,7 +73,7 @@ describe('GuestDeckService', () => {
     jest.setSystemTime(new Date('2026-01-02T00:00:00Z'))
     await service.createDeck({ name: 'Second' })
     jest.setSystemTime(new Date('2026-01-03T00:00:00Z'))
-    await service.updateDeck(first.id, { name: 'First, edited' })
+    await service.updateDeck({ id: first.id, name: 'First, edited' })
     jest.useRealTimers()
 
     const names = payloadOf(await service.listDecks()).map(d => d.name)
@@ -92,7 +92,8 @@ describe('GuestDeckService', () => {
     const kept = deck.cards[0]
 
     const updated = payloadOf(
-      await service.updateDeck(deck.id, {
+      await service.updateDeck({
+        id: deck.id,
         cards: [kept, { front: '2+2', back: '4' }],
       }),
     )
@@ -105,7 +106,7 @@ describe('GuestDeckService', () => {
   })
 
   it('fails to update a missing deck', async () => {
-    expect(await makeService().updateDeck('nope', { name: 'x' })).toEqual({
+    expect(await makeService().updateDeck({ id: 'nope', name: 'x' })).toEqual({
       success: false,
       message: 'Deck not found: nope',
     })
@@ -115,7 +116,7 @@ describe('GuestDeckService', () => {
     const service = makeService()
     const deck = payloadOf(await service.createDeck({ name: 'Math' }))
 
-    expect(await service.updateDeck(deck.id, { name: '  ' })).toEqual({
+    expect(await service.updateDeck({ id: deck.id, name: '  ' })).toEqual({
       success: false,
       message: 'Deck name is required',
     })
@@ -175,7 +176,7 @@ describe('GuestDeckService', () => {
       expect(await service.listDecks()).toEqual(failure)
       expect(await service.getDeck('a')).toEqual(failure)
       expect(await service.createDeck({ name: 'A' })).toEqual(failure)
-      expect(await service.updateDeck('a', { name: 'A' })).toEqual(failure)
+      expect(await service.updateDeck({ id: 'a', name: 'A' })).toEqual(failure)
       expect(await service.deleteDeck('a')).toEqual(failure)
     })
   })

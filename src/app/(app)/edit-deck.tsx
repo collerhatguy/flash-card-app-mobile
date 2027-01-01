@@ -44,7 +44,7 @@ export default function EditDeckScreen() {
       // Keyed so the fields start again from the deck if another is opened.
       key={selectedDeck.id}
       deck={selectedDeck}
-      onSubmit={input => updateDeck(selectedDeck.id, input)}
+      onSubmit={updateDeck}
       onSaved={() => router.back()}
     />
   )

@@ -277,11 +277,12 @@ describe('deck cache', () => {
     await act(() => result.current.selectDeck('b'))
 
     const updated = await act(() =>
-      result.current.updateDeck('b', { name: 'Renamed', description: 'New' }),
+      result.current.updateDeck({ id: 'b', name: 'Renamed', description: 'New' }),
     )
 
     expect(updated).toEqual(ok(edited))
-    expect(service.updateDeck).toHaveBeenCalledWith('b', {
+    expect(service.updateDeck).toHaveBeenCalledWith({
+      id: 'b',
       name: 'Renamed',
       description: 'New',
     })
@@ -298,7 +299,7 @@ describe('deck cache', () => {
     await act(() => result.current.refreshDecks())
 
     const updated = await act(() =>
-      result.current.updateDeck('a', { name: 'Renamed' }),
+      result.current.updateDeck({ id: 'a', name: 'Renamed' }),
     )
 
     expect(updated).toEqual(fail('Storage unavailable'))

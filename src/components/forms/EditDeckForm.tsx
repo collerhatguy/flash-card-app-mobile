@@ -1,11 +1,7 @@
 import { useState } from 'react'
 import { Button, Text, TextInput, View } from 'react-native'
 
-import {
-  formStyles,
-  PLACEHOLDER_COLOR,
-  textStyles,
-} from '@/constants/styles'
+import { formStyles, PLACEHOLDER_COLOR, textStyles } from '@/constants/styles'
 import { useAsync } from '@/hooks/useAsync'
 import { FormValidators, useForm } from '@/hooks/useForm'
 import type { Deck } from '@/types/deck'
@@ -49,7 +45,7 @@ export function EditDeckForm({ deck, onSubmit, onSaved }: Props) {
       return
     }
 
-    const result = await submitAsync.run(input)
+    const result = await submitAsync.run({ ...input, id: deck.id })
     if (result.success) onSaved?.(result.payload)
   }
 

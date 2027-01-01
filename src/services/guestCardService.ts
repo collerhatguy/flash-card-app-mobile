@@ -26,7 +26,8 @@ export class GuestCardService implements CardService {
     if (!deck.success) return deck
 
     const card = toCard({ ...input, id: undefined, front, back })
-    const saved = await this.deckService.updateDeck(input.deckId, {
+    const saved = await this.deckService.updateDeck({
+      id: input.deckId,
       cards: [...deck.payload.cards, card],
     })
     return saved.success ? ok(card) : saved
@@ -65,7 +66,7 @@ export class GuestCardService implements CardService {
     const cards = deck.payload.cards.filter(card => card.id !== cardId)
     if (cards.length === deck.payload.cards.length) return ok()
 
-    const saved = await this.deckService.updateDeck(deckId, { cards })
+    const saved = await this.deckService.updateDeck({ id: deckId, cards })
     return saved.success ? ok() : saved
   }
 
@@ -80,7 +81,8 @@ export class GuestCardService implements CardService {
     if (!existing) return fail(`Card not found: ${cardId}`)
 
     const card = change(existing)
-    const saved = await this.deckService.updateDeck(deckId, {
+    const saved = await this.deckService.updateDeck({
+      id: deckId,
       cards: deck.payload.cards.map(c => (c.id === cardId ? card : c)),
     })
     return saved.success ? ok(card) : saved

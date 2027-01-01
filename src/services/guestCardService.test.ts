@@ -202,7 +202,7 @@ describe('GuestCardService', () => {
     })
     const saved = payloadOf(await deckService.getDeck(deck.id))
     const updated = payloadOf(
-      await deckService.updateDeck(deck.id, { cards: saved.cards }),
+      await deckService.updateDeck({ id: deck.id, cards: saved.cards }),
     )
     expect(updated.cards).toEqual([
       {
@@ -216,11 +216,13 @@ describe('GuestCardService', () => {
       },
     ])
 
-    const missed = payloadOf(await cardService.recordAnswer({
-      deckId: deck.id,
-      cardId: id,
-      correct: false,
-    }))
+    const missed = payloadOf(
+      await cardService.recordAnswer({
+        deckId: deck.id,
+        cardId: id,
+        correct: false,
+      }),
+    )
     expect(missed).toMatchObject({
       lastGuessCorrect: false,
       correctCount: 2,
@@ -254,19 +256,23 @@ describe('GuestCardService', () => {
     const { deckService, cardService } = makeServices()
     const deck = payloadOf(await deckService.createDeck({ name: 'Spanish' }))
 
-    expect(await cardService.recordAnswer({
-      deckId: deck.id,
-      cardId: 'nope',
-      correct: true,
-    })).toEqual({
+    expect(
+      await cardService.recordAnswer({
+        deckId: deck.id,
+        cardId: 'nope',
+        correct: true,
+      }),
+    ).toEqual({
       success: false,
       message: 'Card not found: nope',
     })
-    expect(await cardService.recordAnswer({
-      deckId: 'nope',
-      cardId: 'c1',
-      correct: true,
-    })).toEqual({
+    expect(
+      await cardService.recordAnswer({
+        deckId: 'nope',
+        cardId: 'c1',
+        correct: true,
+      }),
+    ).toEqual({
       success: false,
       message: 'Deck not found: nope',
     })
@@ -286,11 +292,13 @@ describe('GuestCardService', () => {
       success: false,
       message: 'Card not found: nope',
     })
-    expect(await cardService.updateCard({
-      deckId: 'nope',
-      cardId: 'c1',
-      front: 'a',
-    })).toEqual({
+    expect(
+      await cardService.updateCard({
+        deckId: 'nope',
+        cardId: 'c1',
+        front: 'a',
+      }),
+    ).toEqual({
       success: false,
       message: 'Deck not found: nope',
     })
@@ -331,18 +339,24 @@ describe('GuestCardService', () => {
       }),
     )
 
-    expect((await cardService.deleteCard({
-      deckId: deck.id,
-      cardId: 'nope',
-    })).success).toBe(true)
+    expect(
+      (
+        await cardService.deleteCard({
+          deckId: deck.id,
+          cardId: 'nope',
+        })
+      ).success,
+    ).toBe(true)
     expect(payloadOf(await deckService.getDeck(deck.id))).toEqual(deck)
   })
 
   it('fails to delete a card from a missing deck', async () => {
-    expect(await makeServices().cardService.deleteCard({
-      deckId: 'nope',
-      cardId: 'c1',
-    })).toEqual({
+    expect(
+      await makeServices().cardService.deleteCard({
+        deckId: 'nope',
+        cardId: 'c1',
+      }),
+    ).toEqual({
       success: false,
       message: 'Deck not found: nope',
     })
@@ -365,22 +379,26 @@ describe('GuestCardService', () => {
       expect(
         await cardService.addCard({ deckId: deck.id, front: 'f', back: 'b' }),
       ).toEqual(failure)
-      expect(await cardService.updateCard({
-        deckId: deck.id,
-        cardId: id,
-        front: 'f',
-      })).toEqual(
-        failure,
-      )
-      expect(await cardService.recordAnswer({
-        deckId: deck.id,
-        cardId: id,
-        correct: true,
-      })).toEqual(failure)
-      expect(await cardService.deleteCard({
-        deckId: deck.id,
-        cardId: id,
-      })).toEqual(failure)
+      expect(
+        await cardService.updateCard({
+          deckId: deck.id,
+          cardId: id,
+          front: 'f',
+        }),
+      ).toEqual(failure)
+      expect(
+        await cardService.recordAnswer({
+          deckId: deck.id,
+          cardId: id,
+          correct: true,
+        }),
+      ).toEqual(failure)
+      expect(
+        await cardService.deleteCard({
+          deckId: deck.id,
+          cardId: id,
+        }),
+      ).toEqual(failure)
     },
   )
 })

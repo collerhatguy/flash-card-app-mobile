@@ -81,13 +81,13 @@ export class GuestDeckService implements DeckService {
     }
   }
 
-  async updateDeck(id: string, input: UpdateDeckInput): Promise<Result<Deck>> {
+  async updateDeck(input: UpdateDeckInput): Promise<Result<Deck>> {
     const name = input.name?.trim()
     if (name === '') return fail(NAME_REQUIRED)
 
     try {
-      const existing = await this.read(id)
-      if (!existing) return fail(notFound(id))
+      const existing = await this.read(input.id)
+      if (!existing) return fail(notFound(input.id))
 
       const updated: Deck = {
         ...existing,

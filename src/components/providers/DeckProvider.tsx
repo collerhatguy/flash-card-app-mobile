@@ -182,7 +182,7 @@ type DeckContextValue = DeckState & {
   /** Creates a deck and adds it to the cache. */
   createDeck: (input: CreateDeckInput) => Promise<Result<Deck>>
   /** Changes a deck's name or description and updates the cache. */
-  updateDeck: (id: string, input: UpdateDeckInput) => Promise<Result<Deck>>
+  updateDeck: (input: UpdateDeckInput) => Promise<Result<Deck>>
   /** Makes a deck the current one, using the cached copy when there is one. */
   selectDeck: (id: string | undefined) => void
   /** Adds a card to the selected deck and updates the cache. */
@@ -257,8 +257,8 @@ export function DeckProvider({ children }: { children: ReactNode }) {
   )
 
   const updateDeck = useCallback(
-    async (id: string, input: UpdateDeckInput) => {
-      const result = await deckService.updateDeck(id, input)
+    async (input: UpdateDeckInput) => {
+      const result = await deckService.updateDeck(input)
       if (result.success && deckServiceRef.current === deckService) {
         dispatch({ type: 'deckSaved', deck: result.payload })
       }

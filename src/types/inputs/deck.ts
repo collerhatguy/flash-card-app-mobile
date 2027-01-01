@@ -7,6 +7,7 @@ export type CreateDeckInput = {
 }
 
 export type UpdateDeckInput = {
+  id: string
   name?: string
   description?: string
   /** Replaces the deck's whole card list. */

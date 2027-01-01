@@ -15,7 +15,7 @@ export interface DeckService {
   /** Fails if the name is blank. */
   createDeck(input: CreateDeckInput): Promise<Result<Deck>>
   /** Fails if the deck does not exist or the new name is blank. */
-  updateDeck(id: string, input: UpdateDeckInput): Promise<Result<Deck>>
+  updateDeck(input: UpdateDeckInput): Promise<Result<Deck>>
   /** Succeeds even if the deck did not exist. */
   deleteDeck(id: string): Promise<Result>
 }
