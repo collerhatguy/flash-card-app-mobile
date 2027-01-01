@@ -57,7 +57,7 @@ export default function EditCardScreen() {
       key={card.id}
       deck={selectedDeck}
       card={card}
-      onSubmit={input => updateCard(selectedDeck.id, card.id, input)}
+      onSubmit={updateCard}
       onSaved={() => router.back()}
     />
   )

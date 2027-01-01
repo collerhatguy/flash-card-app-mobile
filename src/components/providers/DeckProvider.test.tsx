@@ -331,11 +331,13 @@ describe('deck cache', () => {
     await act(() => result.current.selectDeck('b'))
 
     const updated = await act(() =>
-      result.current.updateCard('b', 'c1', { back: 'to talk' }),
+      result.current.updateCard({ deckId: 'b', cardId: 'c1', back: 'to talk' }),
     )
 
     expect(updated).toEqual(ok(edited))
-    expect(service.updateCard).toHaveBeenCalledWith('b', 'c1', {
+    expect(service.updateCard).toHaveBeenCalledWith({
+      deckId: 'b',
+      cardId: 'c1',
       back: 'to talk',
     })
     // The card stays in its place; the changed deck moves to the top.
@@ -359,9 +361,17 @@ describe('deck cache', () => {
     const { result } = await renderProvider()
     await act(() => result.current.refreshDecks())
 
-    await act(() => result.current.recordAnswer('a', 'c1', true))
+    await act(() => result.current.recordAnswer({
+      deckId: 'a',
+      cardId: 'c1',
+      correct: true,
+    }))
 
-    expect(service.recordAnswer).toHaveBeenCalledWith('a', 'c1', true)
+    expect(service.recordAnswer).toHaveBeenCalledWith({
+      deckId: 'a',
+      cardId: 'c1',
+      correct: true,
+    })
     expect(result.current.decks?.[0].cards).toEqual([answered])
   })
 
@@ -380,7 +390,7 @@ describe('deck cache', () => {
     await act(() => result.current.refreshDecks())
 
     const updated = await act(() =>
-      result.current.updateCard('a', 'c1', { back: 'to talk' }),
+      result.current.updateCard({ deckId: 'a', cardId: 'c1', back: 'to talk' }),
     )
 
     expect(updated).toEqual(fail('Storage unavailable'))
@@ -411,10 +421,16 @@ describe('deck cache', () => {
     await act(() => result.current.refreshDecks())
     await act(() => result.current.selectDeck('b'))
 
-    const deleted = await act(() => result.current.deleteCard('b', 'c1'))
+    const deleted = await act(() => result.current.deleteCard({
+      deckId: 'b',
+      cardId: 'c1',
+    }))
 
     expect(deleted).toEqual(ok())
-    expect(service.deleteCard).toHaveBeenCalledWith('b', 'c1')
+    expect(service.deleteCard).toHaveBeenCalledWith({
+      deckId: 'b',
+      cardId: 'c1',
+    })
     expect(result.current.decks?.map(d => d.id)).toEqual(['a', 'b'])
     expect(result.current.decks?.[1].cards).toEqual([second])
     expect(result.current.selectedDeck?.cards).toEqual([second])
@@ -434,7 +450,10 @@ describe('deck cache', () => {
     const { result } = await renderProvider()
     await act(() => result.current.refreshDecks())
 
-    const deleted = await act(() => result.current.deleteCard('a', 'c1'))
+    const deleted = await act(() => result.current.deleteCard({
+      deckId: 'a',
+      cardId: 'c1',
+    }))
 
     expect(deleted).toEqual(fail('Storage unavailable'))
     expect(result.current.decks?.[0].cards).toEqual([card])

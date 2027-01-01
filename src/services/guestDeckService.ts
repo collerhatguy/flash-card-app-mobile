@@ -5,11 +5,8 @@ import {
 
 import type { Deck } from '@/types/deck'
 import type { DeckService } from '@/types/deckService'
-import type {
-  CardInput,
-  CreateDeckInput,
-  UpdateDeckInput,
-} from '@/types/inputs/deck'
+import type { CardInput } from '@/types/inputs/card'
+import type { CreateDeckInput, UpdateDeckInput } from '@/types/inputs/deck'
 import type { Result } from '@/types/result'
 import { generateId } from '@/utils/generateId'
 import { fail, failFromError, ok } from '@/utils/result'

@@ -17,10 +17,11 @@ import { guestDeckService } from '@/services/guestDeckService'
 import type { Card, Deck } from '@/types/deck'
 import type {
   CardInput,
-  CreateDeckInput,
+  DeleteCardInput,
+  RecordAnswerInput,
   UpdateCardInput,
-  UpdateDeckInput,
-} from '@/types/inputs/deck'
+} from '@/types/inputs/card'
+import type { CreateDeckInput, UpdateDeckInput } from '@/types/inputs/deck'
 import type { Result } from '@/types/result'
 import { fail, ok } from '@/utils/result'
 
@@ -187,19 +188,11 @@ type DeckContextValue = DeckState & {
   /** Adds a card to the selected deck and updates the cache. */
   addCard: (input: CardInput) => Promise<Result<Card>>
   /** Changes a card's sides or settings in a deck, which need not be the selected one. */
-  updateCard: (
-    deckId: string,
-    cardId: string,
-    input: UpdateCardInput,
-  ) => Promise<Result<Card>>
+  updateCard: (input: UpdateCardInput) => Promise<Result<Card>>
   /** Adds a practice answer to a card's stats and updates the cache. */
-  recordAnswer: (
-    deckId: string,
-    cardId: string,
-    correct: boolean,
-  ) => Promise<Result<Card>>
+  recordAnswer: (input: RecordAnswerInput) => Promise<Result<Card>>
   /** Removes a card from a deck, which need not be the selected one. */
-  deleteCard: (deckId: string, cardId: string) => Promise<Result>
+  deleteCard: (input: DeleteCardInput) => Promise<Result>
   /** Deletes a deck and its cards, and unselects it if it was selected. */
   deleteDeck: (id: string) => Promise<Result>
 }
@@ -308,10 +301,14 @@ export function DeckProvider({ children }: { children: ReactNode }) {
   )
 
   const updateCard = useCallback(
-    async (deckId: string, cardId: string, input: UpdateCardInput) => {
-      const result = await cardService.updateCard(deckId, cardId, input)
+    async (input: UpdateCardInput) => {
+      const result = await cardService.updateCard(input)
       if (result.success && deckServiceRef.current === deckService) {
-        dispatch({ type: 'cardUpdated', deckId, card: result.payload })
+        dispatch({
+          type: 'cardUpdated',
+          deckId: input.deckId,
+          card: result.payload,
+        })
       }
       return result
     },
@@ -319,10 +316,14 @@ export function DeckProvider({ children }: { children: ReactNode }) {
   )
 
   const recordAnswer = useCallback(
-    async (deckId: string, cardId: string, correct: boolean) => {
-      const result = await cardService.recordAnswer(deckId, cardId, correct)
+    async (input: RecordAnswerInput) => {
+      const result = await cardService.recordAnswer(input)
       if (result.success && deckServiceRef.current === deckService) {
-        dispatch({ type: 'cardUpdated', deckId, card: result.payload })
+        dispatch({
+          type: 'cardUpdated',
+          deckId: input.deckId,
+          card: result.payload,
+        })
       }
       return result
     },
@@ -330,10 +331,10 @@ export function DeckProvider({ children }: { children: ReactNode }) {
   )
 
   const deleteCard = useCallback(
-    async (deckId: string, cardId: string): Promise<Result> => {
-      const result = await cardService.deleteCard(deckId, cardId)
+    async (input: DeleteCardInput): Promise<Result> => {
+      const result = await cardService.deleteCard(input)
       if (result.success && deckServiceRef.current === deckService) {
-        dispatch({ type: 'cardDeleted', deckId, cardId })
+        dispatch({ type: 'cardDeleted', ...input })
       }
       return result
     },

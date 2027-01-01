@@ -59,6 +59,8 @@ describe('EditCardForm', () => {
     await fireEvent.press(saveButton())
 
     expect(onSubmit).toHaveBeenCalledWith({
+      deckId: 'deck-1',
+      cardId: 'c1',
       front: 'hablar',
       back: 'to talk',
       bilateral: false,
@@ -105,6 +107,8 @@ describe('EditCardForm', () => {
     await fireEvent.press(saveButton())
 
     expect(onSubmit).toHaveBeenCalledWith({
+      deckId: 'deck-1',
+      cardId: 'c1',
       front: 'Hablar',
       back: 'to speak',
       bilateral: false,
@@ -123,6 +127,8 @@ describe('EditCardForm', () => {
     await fireEvent.press(saveButton())
 
     expect(onSubmit).toHaveBeenCalledWith({
+      deckId: 'deck-1',
+      cardId: 'c1',
       front: 'hablar',
       back: 'to speak',
       bilateral: true,

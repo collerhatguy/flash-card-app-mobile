@@ -1,7 +1,12 @@
 import type { CardService } from '@/types/cardService'
 import type { Card } from '@/types/deck'
 import type { DeckService } from '@/types/deckService'
-import type { CreateCardInput, UpdateCardInput } from '@/types/inputs/deck'
+import type {
+  CreateCardInput,
+  DeleteCardInput,
+  RecordAnswerInput,
+  UpdateCardInput,
+} from '@/types/inputs/card'
 import type { Result } from '@/types/result'
 import { fail, ok } from '@/utils/result'
 import { toCard } from '@/utils/toCard'
@@ -27,16 +32,12 @@ export class GuestCardService implements CardService {
     return saved.success ? ok(card) : saved
   }
 
-  async updateCard(
-    deckId: string,
-    cardId: string,
-    input: UpdateCardInput,
-  ): Promise<Result<Card>> {
+  async updateCard(input: UpdateCardInput): Promise<Result<Card>> {
     const front = input.front?.trim()
     const back = input.back?.trim()
     if (front === '' || back === '') return fail(SIDES_REQUIRED)
 
-    return this.changeCard(deckId, cardId, card => ({
+    return this.changeCard(input.deckId, input.cardId, card => ({
       ...card,
       front: front ?? card.front,
       back: back ?? card.back,
@@ -44,11 +45,11 @@ export class GuestCardService implements CardService {
     }))
   }
 
-  async recordAnswer(
-    deckId: string,
-    cardId: string,
-    correct: boolean,
-  ): Promise<Result<Card>> {
+  async recordAnswer({
+    deckId,
+    cardId,
+    correct,
+  }: RecordAnswerInput): Promise<Result<Card>> {
     return this.changeCard(deckId, cardId, card => ({
       ...card,
       lastGuessCorrect: correct,
@@ -57,7 +58,7 @@ export class GuestCardService implements CardService {
     }))
   }
 
-  async deleteCard(deckId: string, cardId: string): Promise<Result> {
+  async deleteCard({ deckId, cardId }: DeleteCardInput): Promise<Result> {
     const deck = await this.deckService.getDeck(deckId)
     if (!deck.success) return deck
 

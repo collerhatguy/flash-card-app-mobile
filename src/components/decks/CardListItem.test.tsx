@@ -83,7 +83,7 @@ describe('CardListItem', () => {
 
     await deleteAndConfirm()
 
-    expect(deleteCard).toHaveBeenCalledWith('deck-1', 'c1')
+    expect(deleteCard).toHaveBeenCalledWith({ deckId: 'deck-1', cardId: 'c1' })
     expect(dialog()).not.toBeOnTheScreen()
   })
 

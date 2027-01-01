@@ -1,5 +1,5 @@
 import type { Card } from '@/types/deck'
-import type { CardInput } from '@/types/inputs/deck'
+import type { CardInput } from '@/types/inputs/card'
 
 import { NEW_CARD_STATS } from './cardStats'
 import { generateId } from './generateId'

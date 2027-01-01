@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native'
 
 import { useDeck } from '@/components/providers/DeckProvider'
 import type { Card, Deck } from '@/types/deck'
-import type { CardInput } from '@/types/inputs/deck'
+import type { CardInput } from '@/types/inputs/card'
 import { NEW_CARD_STATS } from '@/utils/cardStats'
 import { fail, ok } from '@/utils/result'
 

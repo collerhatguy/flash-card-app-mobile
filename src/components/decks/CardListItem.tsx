@@ -81,7 +81,7 @@ export function CardListItem({ deckId, card, onEdit }: Props) {
             style: 'destructive',
             onPress: () => {
               setConfirmingDelete(false)
-              deleteAsync.run(deckId, card.id)
+              deleteAsync.run({ deckId, cardId: card.id })
             },
             testID: 'card-delete-confirm',
           },

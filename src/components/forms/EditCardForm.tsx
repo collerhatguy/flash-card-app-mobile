@@ -9,7 +9,7 @@ import {
 import { useAsync } from '@/hooks/useAsync'
 import { FormValidators, useForm } from '@/hooks/useForm'
 import type { Card, Deck } from '@/types/deck'
-import type { UpdateCardInput } from '@/types/inputs/deck'
+import type { UpdateCardInput } from '@/types/inputs/card'
 import type { Result } from '@/types/result'
 import { cardKey } from '@/utils/cardKey'
 
@@ -54,6 +54,8 @@ export function EditCardForm({ deck, card, onSubmit, onSaved }: Props) {
     if (!isValid) return
 
     const input = {
+      deckId: deck.id,
+      cardId: card.id,
       front: values.front.trim(),
       back: values.back.trim(),
       bilateral: values.bilateral,

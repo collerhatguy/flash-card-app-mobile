@@ -46,7 +46,11 @@ export default function PracticeScreen() {
       key={selectedDeck.id}
       cards={selectedDeck.cards}
       onAnswer={(card, answer) =>
-        recordAnswer(selectedDeck.id, card.id, answer === 'success')
+        recordAnswer({
+          deckId: selectedDeck.id,
+          cardId: card.id,
+          correct: answer === 'success',
+        })
       }
       onDone={() => router.back()}
     />

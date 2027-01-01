@@ -97,7 +97,9 @@ describe('GuestCardService', () => {
     jest.setSystemTime(new Date('2026-01-02T00:00:00Z'))
 
     const card = payloadOf(
-      await cardService.updateCard(deck.id, deck.cards[0].id, {
+      await cardService.updateCard({
+        deckId: deck.id,
+        cardId: deck.cards[0].id,
         front: ' hablar ',
         back: ' to talk ',
       }),
@@ -126,7 +128,9 @@ describe('GuestCardService', () => {
     )
 
     const card = payloadOf(
-      await cardService.updateCard(deck.id, deck.cards[0].id, {
+      await cardService.updateCard({
+        deckId: deck.id,
+        cardId: deck.cards[0].id,
         back: 'to talk',
       }),
     )
@@ -146,12 +150,20 @@ describe('GuestCardService', () => {
       }),
     )
 
-    await cardService.updateCard(deck.id, id, { back: 'to talk' })
+    await cardService.updateCard({
+      deckId: deck.id,
+      cardId: id,
+      back: 'to talk',
+    })
     expect(
       payloadOf(await deckService.getDeck(deck.id)).cards[0].bilateral,
     ).toBe(true)
 
-    await cardService.updateCard(deck.id, id, { bilateral: false })
+    await cardService.updateCard({
+      deckId: deck.id,
+      cardId: id,
+      bilateral: false,
+    })
     expect(
       payloadOf(await deckService.getDeck(deck.id)).cards[0].bilateral,
     ).toBe(false)
@@ -168,10 +180,26 @@ describe('GuestCardService', () => {
     const { id } = deck.cards[0]
     expect(deck.cards[0]).toMatchObject(NEW_CARD_STATS)
 
-    await cardService.recordAnswer(deck.id, id, false)
-    await cardService.recordAnswer(deck.id, id, true)
-    await cardService.recordAnswer(deck.id, id, true)
-    await cardService.updateCard(deck.id, id, { back: 'to talk' })
+    await cardService.recordAnswer({
+      deckId: deck.id,
+      cardId: id,
+      correct: false,
+    })
+    await cardService.recordAnswer({
+      deckId: deck.id,
+      cardId: id,
+      correct: true,
+    })
+    await cardService.recordAnswer({
+      deckId: deck.id,
+      cardId: id,
+      correct: true,
+    })
+    await cardService.updateCard({
+      deckId: deck.id,
+      cardId: id,
+      back: 'to talk',
+    })
     const saved = payloadOf(await deckService.getDeck(deck.id))
     const updated = payloadOf(
       await deckService.updateDeck(deck.id, { cards: saved.cards }),
@@ -188,7 +216,11 @@ describe('GuestCardService', () => {
       },
     ])
 
-    const missed = payloadOf(await cardService.recordAnswer(deck.id, id, false))
+    const missed = payloadOf(await cardService.recordAnswer({
+      deckId: deck.id,
+      cardId: id,
+      correct: false,
+    }))
     expect(missed).toMatchObject({
       lastGuessCorrect: false,
       correctCount: 2,
@@ -206,7 +238,11 @@ describe('GuestCardService', () => {
     )
 
     expect(
-      await cardService.updateCard(deck.id, deck.cards[0].id, { front: ' ' }),
+      await cardService.updateCard({
+        deckId: deck.id,
+        cardId: deck.cards[0].id,
+        front: ' ',
+      }),
     ).toEqual({
       success: false,
       message: 'A card needs both a front and a back',
@@ -218,11 +254,19 @@ describe('GuestCardService', () => {
     const { deckService, cardService } = makeServices()
     const deck = payloadOf(await deckService.createDeck({ name: 'Spanish' }))
 
-    expect(await cardService.recordAnswer(deck.id, 'nope', true)).toEqual({
+    expect(await cardService.recordAnswer({
+      deckId: deck.id,
+      cardId: 'nope',
+      correct: true,
+    })).toEqual({
       success: false,
       message: 'Card not found: nope',
     })
-    expect(await cardService.recordAnswer('nope', 'c1', true)).toEqual({
+    expect(await cardService.recordAnswer({
+      deckId: 'nope',
+      cardId: 'c1',
+      correct: true,
+    })).toEqual({
       success: false,
       message: 'Deck not found: nope',
     })
@@ -233,12 +277,20 @@ describe('GuestCardService', () => {
     const deck = payloadOf(await deckService.createDeck({ name: 'Spanish' }))
 
     expect(
-      await cardService.updateCard(deck.id, 'nope', { front: 'a' }),
+      await cardService.updateCard({
+        deckId: deck.id,
+        cardId: 'nope',
+        front: 'a',
+      }),
     ).toEqual({
       success: false,
       message: 'Card not found: nope',
     })
-    expect(await cardService.updateCard('nope', 'c1', { front: 'a' })).toEqual({
+    expect(await cardService.updateCard({
+      deckId: 'nope',
+      cardId: 'c1',
+      front: 'a',
+    })).toEqual({
       success: false,
       message: 'Deck not found: nope',
     })
@@ -258,7 +310,10 @@ describe('GuestCardService', () => {
     )
     jest.setSystemTime(new Date('2026-01-02T00:00:00Z'))
 
-    const result = await cardService.deleteCard(deck.id, deck.cards[0].id)
+    const result = await cardService.deleteCard({
+      deckId: deck.id,
+      cardId: deck.cards[0].id,
+    })
     jest.useRealTimers()
 
     expect(result).toEqual({ success: true, payload: undefined })
@@ -276,12 +331,18 @@ describe('GuestCardService', () => {
       }),
     )
 
-    expect((await cardService.deleteCard(deck.id, 'nope')).success).toBe(true)
+    expect((await cardService.deleteCard({
+      deckId: deck.id,
+      cardId: 'nope',
+    })).success).toBe(true)
     expect(payloadOf(await deckService.getDeck(deck.id))).toEqual(deck)
   })
 
   it('fails to delete a card from a missing deck', async () => {
-    expect(await makeServices().cardService.deleteCard('nope', 'c1')).toEqual({
+    expect(await makeServices().cardService.deleteCard({
+      deckId: 'nope',
+      cardId: 'c1',
+    })).toEqual({
       success: false,
       message: 'Deck not found: nope',
     })
@@ -304,11 +365,22 @@ describe('GuestCardService', () => {
       expect(
         await cardService.addCard({ deckId: deck.id, front: 'f', back: 'b' }),
       ).toEqual(failure)
-      expect(await cardService.updateCard(deck.id, id, { front: 'f' })).toEqual(
+      expect(await cardService.updateCard({
+        deckId: deck.id,
+        cardId: id,
+        front: 'f',
+      })).toEqual(
         failure,
       )
-      expect(await cardService.recordAnswer(deck.id, id, true)).toEqual(failure)
-      expect(await cardService.deleteCard(deck.id, id)).toEqual(failure)
+      expect(await cardService.recordAnswer({
+        deckId: deck.id,
+        cardId: id,
+        correct: true,
+      })).toEqual(failure)
+      expect(await cardService.deleteCard({
+        deckId: deck.id,
+        cardId: id,
+      })).toEqual(failure)
     },
   )
 })
